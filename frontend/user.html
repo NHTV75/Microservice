@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tài khoản của bạn</title>
+    <style>
+        /* --- RESET & CƠ BẢN --- */
+        body { font-family: 'Segoe UI', Tahoma, sans-serif; margin: 0; padding: 0; background-color: #f8f9fa; color: #333; }
+        a { text-decoration: none; color: inherit; }
+        button { cursor: pointer; }
+
+        /* --- HEADER & NAVIGATION --- */
+        .header { background: white; padding: 15px 50px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #eee; }
+        .logo { font-size: 24px; font-weight: bold; font-style: italic; color: #d32f2f; }
+        .search-bar { flex: 1; margin: 0 50px; position: relative; }
+        .search-bar input { width: 100%; padding: 10px 40px 10px 15px; border: 1px solid #ddd; border-radius: 4px; box-sizing: border-box; }
+        .header-icons { display: flex; align-items: center; gap: 20px; position: relative; }
+        
+        /* Dropdown Tài khoản */
+        .account-dropdown { position: relative; display: inline-block; }
+        .account-icon { font-size: 20px; cursor: pointer; padding: 10px; }
+        .dropdown-content { display: none; position: absolute; right: 0; background-color: white; min-width: 150px; box-shadow: 0px 8px 16px rgba(0,0,0,0.1); z-index: 1; border: 1px solid #eee; border-radius: 4px; top: 100%; }
+        .dropdown-content a { color: black; padding: 12px 16px; text-decoration: none; display: block; font-size: 14px; }
+        .dropdown-content a:hover { background-color: #f1f1f1; }
+        .account-dropdown:hover .dropdown-content { display: block; }
+
+        .breadcrumb { background: #e9ecef; padding: 10px 50px; font-size: 13px; color: #555; }
+
+        /* --- LAYOUT CHÍNH --- */
+        .container { max-width: 1200px; margin: 30px auto; padding: 0 20px; }
+        .screen { display: none; }
+        .screen.active { display: block; }
+        h2 { font-size: 24px; margin-bottom: 20px; font-weight: 600; }
+
+        /* --- SCREEN 1: TÀI KHOẢN --- */
+        .account-layout { display: flex; gap: 30px; }
+        .order-history { flex: 2; background: white; padding: 30px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); border: 1px solid #eee; }
+        .account-info { flex: 1; background: white; padding: 30px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); border: 1px solid #eee; }
+        .account-info h3 { margin-top: 0; font-size: 16px; border-bottom: 1px solid #eee; padding-bottom: 15px; text-align: center;}
+        .info-row { display: flex; margin-bottom: 15px; font-size: 14px; }
+        .info-row .label { width: 100px; color: #666; }
+        .info-row .value { flex: 1; color: #000; }
+        .btn-link { display: inline-block; margin-top: 20px; font-size: 13px; font-weight: bold; cursor: pointer; border-bottom: 1px solid black; padding-bottom: 2px; }
+
+        /* --- SCREEN 2: DANH SÁCH ĐỊA CHỈ --- */
+        .address-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .btn-outline { border: 1px solid #333; background: white; padding: 10px 20px; font-weight: bold; cursor: pointer; transition: 0.3s; }
+        .btn-outline:hover { background: #333; color: white; }
+        .address-list { background: white; padding: 30px; border: 1px solid #eee; min-height: 200px; }
+
+        /* --- SCREEN 3: THÊM ĐỊA CHỈ MỚI --- */
+        .address-form { background: white; padding: 40px; border: 1px solid #eee; max-width: 800px; margin: 0 auto; }
+        .form-row { display: flex; gap: 20px; margin-bottom: 25px; }
+        .form-group { flex: 1; display: flex; flex-direction: column; }
+        .form-group label { font-size: 12px; font-weight: bold; color: #777; margin-bottom: 5px; text-transform: uppercase; letter-spacing: 1px; }
+        
+        /* Style input viền dưới giống thiết kế */
+        .form-group input, .form-group select { padding: 10px 0; border: none; border-bottom: 1px solid #ccc; font-size: 15px; outline: none; background: transparent; }
+        .form-group input:focus, .form-group select:focus { border-bottom-color: #333; }
+        
+        .checkbox-group { display: flex; align-items: center; gap: 10px; margin: 30px 0; font-size: 14px; }
+        .btn-submit-form { background: white; border: 1px solid #333; padding: 12px 30px; font-weight: bold; cursor: pointer; }
+        .btn-submit-form:hover { background: #333; color: white; }
+        .btn-cancel { background: transparent; border: none; text-decoration: underline; margin-left: 20px; color: #666; font-size: 14px; }
+
+        /* CSS cho thẻ Địa chỉ */
+        .address-card { background: white; padding: 25px; border: 1px solid #eee; position: relative; }
+        .address-card .card-row { display: flex; margin-bottom: 12px; font-size: 14px; }
+        .address-card .card-label { width: 90px; color: #666; }
+        .address-card .card-value { flex: 1; color: #000; }
+        .address-actions { position: absolute; top: 25px; right: 25px; display: flex; gap: 15px; font-weight: bold; font-size: 13px; }
+        .address-actions span { cursor: pointer; }
+        .default-badge { color: #27ae60; font-size: 12px; margin-left: 10px; }
+
+    </style>
+</head>
+<body>
+
+    <!-- HEADER -->
+    <div class="header">
+        <div class="logo">LOGO E-COMMERCE</div>
+        <div class="search-bar">
+            <input type="text" placeholder="Bạn đang tìm kiếm ...">
+        </div>
+        <div class="header-icons">
+            <!-- Dropdown Tài khoản -->
+            <div class="account-dropdown">
+                <span class="account-icon">👤</span>
+                <div class="dropdown-content">
+                    <a href="#" onclick="showScreen('account-screen', 'Trang chủ / Tài khoản')">Tài khoản</a>
+                    <a href="#" onclick="logout()">Đăng xuất</a>
+                </div>
+            </div>
+            <span class="account-icon">🛍️ <sup style="background: red; color: white; border-radius: 50%; padding: 2px 5px; font-size: 10px;">0</sup></span>
+        </div>
+    </div>
+
+    <!-- BREADCRUMB -->
+    <div class="breadcrumb" id="breadcrumb-text">Trang chủ / Tài khoản</div>
+
+    <div class="container">
+        
+        <!-- MÀN HÌNH 1: THÔNG TIN TÀI KHOẢN -->
+        <div id="account-screen" class="screen active">
+            <h2>Tài khoản của bạn</h2>
+            <div class="account-layout">
+                <div class="order-history">
+                    <p style="font-weight: bold; margin-top: 0;">Bạn chưa đặt mua sản phẩm.</p>
+                </div>
+                <div class="account-info">
+                    <h3>Thông tin tài khoản</h3>
+                    <div class="info-row">
+                        <div class="label">Họ tên</div>
+                        <div class="value">: <span id="display-name">Chưa cập nhật</span></div>
+                    </div>
+                    <div class="info-row">
+                        <div class="label">Điện thoại</div>
+                        <div class="value">: <span id="display-phone">Chưa cập nhật</span></div>
+                    </div>
+                    <div class="info-row">
+                        <div class="label">Email</div>
+                        <div class="value">: <span id="display-email">đang tải...</span></div>
+                    </div>
+                    <div class="info-row">
+                        <div class="label">Địa chỉ</div>
+                        <div class="value">: <span id="display-address">Chưa cập nhật</span></div>
+                    </div>
+                    <span class="btn-link" onclick="showScreen('address-list-screen', 'Trang chủ / Tài khoản / Địa chỉ')">XEM ĐỊA CHỈ</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- MÀN HÌNH 2: DANH SÁCH ĐỊA CHỈ -->
+        <div id="address-list-screen" class="screen">
+            <div class="address-header">
+                <h2>Địa chỉ</h2>
+                <button class="btn-outline" onclick="openAddAddressForm()">Thêm địa chỉ mới</button>
+            </div>
+            
+            <!-- Vùng chứa các thẻ địa chỉ (Grid layout) -->
+            <div id="address-list-container" style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px;">
+                <!-- Dữ liệu địa chỉ sẽ được render vào đây bằng JS -->
+            </div>
+            
+            <br>
+            <a href="#" onclick="showScreen('account-screen', 'Trang chủ / Tài khoản')" style="color: #666; font-size: 14px; text-decoration: underline;">← Quay lại trang tài khoản</a>
+        </div>
+        <!-- MÀN HÌNH 3: THÊM MỚI ĐỊA CHỈ -->
+        <div id="add-address-screen" class="screen">
+            <h2>Thêm mới địa chỉ</h2>
+            <div class="address-form">
+                <input type="hidden" id="addr-id">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Họ</label>
+                        <input type="text" id="addr-last-name" placeholder="Nhập Họ của bạn">
+                    </div>
+                    <div class="form-group">
+                        <label>Tên</label>
+                        <input type="text" id="addr-first-name" placeholder="Nhập Tên của bạn">
+                    </div>
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Công ty</label>
+                        <input type="text" id="addr-company" placeholder="Nhập Công ty">
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Địa chỉ 1</label>
+                        <input type="text" id="addr-line1" placeholder="Địa chỉ 1">
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Địa chỉ 2</label>
+                        <input type="text" id="addr-line2" placeholder="Địa chỉ 2">
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Quốc gia</label>
+                        <select id="addr-country">
+                            <option value="">- Please Select --</option>
+                            <option value="VN">Việt Nam</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Số điện thoại</label>
+                        <input type="text" id="addr-phone" placeholder="Số điện thoại">
+                    </div>
+                </div>
+
+                <div class="checkbox-group">
+                    <input type="checkbox" id="addr-default">
+                    <label for="addr-default">Đặt làm địa chỉ mặc định.</label>
+                </div>
+
+                <div>
+                    <button class="btn-submit-form" onclick="saveAddress()">Thêm mới</button>
+                    <button class="btn-cancel" onclick="showScreen('address-list-screen', 'Trang chủ / Tài khoản / Địa chỉ')">Hủy</button>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // 1. KIỂM TRA ĐĂNG NHẬP VÀ LOAD DỮ LIỆU
+        const token = localStorage.getItem('ecommerce_token');
+        if (!token) window.location.href = 'index.html';
+
+        // Gọi API lấy Email lúc đầu, sau đó kích hoạt tải địa chỉ
+        fetch('http://127.0.0.1:8000/user/profile', {
+            method: 'GET',
+            headers: { 'Authorization': `Bearer ${token}` }
+        })
+        .then(response => {
+            if (!response.ok) logout();
+            return response.json();
+        })
+        .then(data => {
+            document.getElementById('display-email').textContent = data.email || "Lỗi tải Email";
+            // Kích hoạt tải địa chỉ ngay khi vừa vào trang để lấy thông tin đưa ra màn hình 1
+            // ĐỂ HIỂN THỊ TÊN (GOOGLE) VÀ SĐT TỪ DATABASE
+            document.getElementById('display-name').textContent = data.username || "Chưa cập nhật";
+            document.getElementById('display-phone').textContent = data.phone || "Chưa cập nhật";
+
+            loadAddresses(); 
+        })
+        .catch(error => {
+            document.getElementById('display-email').textContent = localStorage.getItem('user_email') || "Chưa xác định";
+        });
+
+        // 2. HÀM CHUYỂN ĐỔI MÀN HÌNH (SPA)
+        function showScreen(screenId, breadcrumbText) {
+            document.querySelectorAll('.screen').forEach(el => el.classList.remove('active'));
+            document.getElementById(screenId).classList.add('active');
+            document.getElementById('breadcrumb-text').textContent = breadcrumbText;
+
+            if (screenId === 'address-list-screen') {
+                loadAddresses();
+            }
+        }
+
+        // 3. HÀM TẢI VÀ HIỂN THỊ DANH SÁCH ĐỊA CHỈ (CẬP NHẬT CẢ MÀN HÌNH CHÍNH)
+        function loadAddresses() {
+            fetch('http://127.0.0.1:8000/user/addresses', {
+                method: 'GET',
+                headers: { 'Authorization': `Bearer ${token}` }
+            })
+            .then(response => response.json())
+            .then(data => {
+                const container = document.getElementById('address-list-container');
+                container.innerHTML = ''; 
+
+                if (data.length === 0) {
+                    container.innerHTML = '<p style="grid-column: span 2; color: #666; font-style: italic;">Chưa có địa chỉ nào được lưu.</p>';
+                    return;
+                }
+
+                let hasDefault = false;
+
+                data.forEach(addr => {
+                    const isDefault = addr.is_default;
+                    if (isDefault) {
+                        hasDefault = true;
+                        // Cập nhật Thông tin tài khoản ở màn hình 1
+                        document.getElementById('display-name').textContent = `${addr.last_name} ${addr.first_name}`; // Chỉnh lại thứ tự Họ Tên
+                        document.getElementById('display-phone').textContent = addr.phone;
+                        
+                        let fullAddress = addr.address_line1;
+                        if (addr.address_line2) fullAddress += `, ${addr.address_line2}`;
+                        fullAddress += `, ${addr.country}`;
+                        document.getElementById('display-address').textContent = fullAddress;
+                    }
+
+                    const defaultText = isDefault ? '<span class="default-badge">✓ (Địa chỉ mặc định)</span>' : '';
+                    const company = addr.company || '';
+                    let fullAddrHTML = addr.address_line1;
+                    if (addr.address_line2) fullAddrHTML += `, ${addr.address_line2}`;
+                    fullAddrHTML += `, ${addr.country}`;
+
+                    // Xây dựng thẻ (Card)
+                    container.innerHTML += `
+                        <div class="address-card">
+                            <div class="address-actions">
+                                <span onclick="editAddress(${addr.id}, '${addr.last_name}', '${addr.first_name}', '${company}', '${addr.address_line1}', '${addr.address_line2 || ''}', '${addr.country}', '${addr.phone}', ${addr.is_default})">CHỈNH SỬA</span>
+                                ${!isDefault ? `<span onclick="deleteAddress(${addr.id})" style="font-size: 16px; font-weight: normal;">✕</span>` : ''}
+                            </div>
+                            
+                            <div class="card-row">
+                                <div class="card-label">Họ tên</div>
+                                <div class="card-value">: ${addr.last_name} ${addr.first_name} ${defaultText}</div>
+                            </div>
+                            <div class="card-row">
+                                <div class="card-label">Điện thoại</div>
+                                <div class="card-value">: ${addr.phone}</div>
+                            </div>
+                            <div class="card-row">
+                                <div class="card-label">Công ty</div>
+                                <div class="card-value">: ${company}</div>
+                            </div>
+                            <div class="card-row">
+                                <div class="card-label">Địa chỉ</div>
+                                <div class="card-value">: ${fullAddrHTML}</div>
+                            </div>
+                        </div>
+                    `;
+                });
+
+                // Nếu user đã xóa hết địa chỉ mặc định, reset thông tin tài khoản
+                if (!hasDefault) {
+                    document.getElementById('display-name').textContent = "Chưa cập nhật";
+                    document.getElementById('display-phone').textContent = "Chưa cập nhật";
+                    document.getElementById('display-address').textContent = "Chưa cập nhật";
+                }
+            });
+        }
+
+        // 4. QUẢN LÝ FORM THÊM/SỬA
+        function openAddAddressForm() {
+            document.querySelector('#add-address-screen h2').textContent = "Thêm mới địa chỉ";
+            document.getElementById('addr-id').value = "";
+            document.querySelectorAll('.address-form input, .address-form select').forEach(input => {
+                if(input.type === 'checkbox') input.checked = false;
+                else input.value = '';
+            });
+            showScreen('add-address-screen', 'Trang chủ / Tài khoản / Địa chỉ / Thêm mới');
+        }
+
+        function editAddress(id, lastName, firstName, company, line1, line2, country, phone, isDefault) {
+            document.querySelector('#add-address-screen h2').textContent = "Chỉnh sửa địa chỉ";
+            document.getElementById('addr-id').value = id;
+            document.getElementById('addr-last-name').value = lastName;
+            document.getElementById('addr-first-name').value = firstName;
+            document.getElementById('addr-company').value = company;
+            document.getElementById('addr-line1').value = line1;
+            document.getElementById('addr-line2').value = line2;
+            document.getElementById('addr-country').value = country;
+            document.getElementById('addr-phone').value = phone;
+            document.getElementById('addr-default').checked = isDefault;
+            showScreen('add-address-screen', 'Trang chủ / Tài khoản / Địa chỉ / Chỉnh sửa');
+        }
+
+        function saveAddress() {
+            const id = document.getElementById('addr-id').value;
+            const payload = {
+                last_name: document.getElementById('addr-last-name').value,
+                first_name: document.getElementById('addr-first-name').value,
+                company: document.getElementById('addr-company').value,
+                address_line1: document.getElementById('addr-line1').value,
+                address_line2: document.getElementById('addr-line2').value,
+                country: document.getElementById('addr-country').value,
+                phone: document.getElementById('addr-phone').value,
+                is_default: document.getElementById('addr-default').checked
+            };
+
+            if (!payload.first_name || !payload.last_name || !payload.address_line1 || !payload.phone) {
+                alert("Vui lòng điền các thông tin bắt buộc!");
+                return;
+            }
+
+            const method = id ? 'PUT' : 'POST';
+            const url = id ? `http://127.0.0.1:8000/user/addresses/${id}` : 'http://127.0.0.1:8000/user/addresses';
+
+            fetch(url, {
+                method: method,
+                headers: { 
+                    'Authorization': `Bearer ${token}`,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(payload)
+            })
+            // THÊM async VÀO ĐÂY ĐỂ ĐỌC DỮ LIỆU JSON TRẢ VỀ
+            .then(async response => {
+                if(response.ok) {
+                    alert("Lưu địa chỉ thành công!");
+                    showScreen('address-list-screen', 'Trang chủ / Tài khoản / Địa chỉ');
+                    loadAddresses();
+                } else {
+                    // ĐỌC LỖI TỪ BACKEND VÀ HIỂN THỊ LÊN ALERT
+                    const errorData = await response.json();
+                    alert(errorData.detail || "Lỗi khi lưu địa chỉ!");
+                }
+            });
+        }
+
+        function deleteAddress(id) {
+            if (!confirm("Bạn có chắc chắn muốn xóa địa chỉ này?")) return;
+
+            fetch(`http://127.0.0.1:8000/user/addresses/${id}`, {
+                method: 'DELETE',
+                headers: { 'Authorization': `Bearer ${token}` }
+            })
+            .then(response => {
+                if(response.ok) {
+                    alert("Đã xóa địa chỉ!");
+                    loadAddresses();
+                } else {
+                    alert("Lỗi khi xóa địa chỉ!");
+                }
+            });
+        }
+
+        // 5. HÀM ĐĂNG XUẤT
+        function logout() {
+            localStorage.clear();
+            window.location.href = 'index.html';
+        }
+    </script>
+</body>
+</html>

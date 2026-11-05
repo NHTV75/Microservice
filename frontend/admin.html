@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trang Quản Trị Hệ Thống</title>
+    <!-- Tích hợp Chart.js để vẽ biểu đồ -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, sans-serif; margin: 0; display: flex; background: #f4f7f6; height: 100vh; }
+        
+        /* SIDEBAR */
+        .sidebar { width: 250px; background: #2c3e50; color: white; display: flex; flex-direction: column; }
+        .sidebar h2 { text-align: center; padding: 20px 0; margin: 0; background: #1a252f; font-size: 20px; }
+        .menu-item { padding: 15px 20px; cursor: pointer; transition: 0.3s; border-bottom: 1px solid #34495e; }
+        .menu-item:hover, .menu-item.active { background: #e74c3c; }
+        .logout-btn { margin-top: auto; background: #c0392b; padding: 15px 20px; cursor: pointer; text-align: center; font-weight: bold; }
+        .logout-btn:hover { background: #e74c3c; }
+
+        /* MAIN CONTENT */
+        .main-content { flex: 1; padding: 30px; overflow-y: auto; }
+        .tab-content { display: none; background: white; padding: 25px; border-radius: 8px; box-shadow: 0 4px 10px rgba(0,0,0,0.05); }
+        .tab-content.active { display: block; }
+        .tab-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .tab-header h3 { margin: 0; color: #2c3e50; font-size: 24px; }
+        
+        /* NÚT & BẢNG */
+        .btn-add { background: #27ae60; color: white; border: none; padding: 10px 15px; border-radius: 4px; cursor: pointer; font-weight: bold; }
+        .btn-add:hover { background: #2ecc71; }
+        
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { padding: 12px 15px; text-align: left; border-bottom: 1px solid #ddd; }
+        th { background-color: #f8f9fa; color: #333; }
+        tr:hover { background-color: #f1f2f6; }
+        
+        .action-btn { padding: 5px 10px; border: none; border-radius: 3px; cursor: pointer; margin-right: 5px; font-size: 12px; color: white;}
+        .btn-edit { background: #3498db; }
+        .btn-delete { background: #e74c3c; }
+        
+        /* BIỂU ĐỒ */
+        .chart-container { width: 100%; max-width: 800px; margin: auto; }
+
+        /* GIAO DIỆN HỘP THOẠI (MODAL) */
+        .modal { display: none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.5); align-items: center; justify-content: center; }
+        .modal.active { display: flex; }
+        .modal-content { background: white; padding: 25px; border-radius: 8px; width: 400px; box-shadow: 0 4px 15px rgba(0,0,0,0.2); }
+        .modal-content h3 { margin-top: 0; color: #2c3e50; border-bottom: 2px solid #eee; padding-bottom: 10px; margin-bottom: 20px;}
+        .input-group { margin-bottom: 15px; }
+        .input-group label { display: block; margin-bottom: 5px; font-weight: bold; font-size: 14px; color: #555; }
+        .input-group input { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; font-size: 14px;}
+        .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 25px; }
+        .btn-cancel { background: #95a5a6; color: white; border: none; padding: 10px 15px; border-radius: 4px; cursor: pointer; font-weight: bold;}
+        .btn-save { background: #27ae60; color: white; border: none; padding: 10px 20px; border-radius: 4px; cursor: pointer; font-weight: bold;}
+        .btn-cancel:hover { background: #7f8c8d; }
+        .btn-save:hover { background: #2ecc71; }
+    </style>
+</head>
+<body>
+
+    <!-- THANH ĐIỀU HƯỚNG BÊN TRÁI -->
+    <div class="sidebar">
+        <h2> ADMIN </h2>
+        <div class="menu-item active" onclick="switchTab('tab-users', this)">👥 Quản lý Tài khoản</div>
+        <div class="menu-item" onclick="switchTab('tab-products', this)">📦 Quản lý Sản phẩm</div>
+        <div class="menu-item" onclick="switchTab('tab-orders', this)">🛒 Quản lý Đơn hàng</div>
+        <div class="menu-item" onclick="switchTab('tab-stats', this)">📊 Thống kê Doanh thu</div>
+        <div class="logout-btn" onclick="logout()">Đăng xuất</div>
+    </div>
+
+    <!-- KHU VỰC NỘI DUNG CHÍNH -->
+    <div class="main-content">
+        
+        <!-- TAB 1: QUẢN LÝ TÀI KHOẢN -->
+        <div id="tab-users" class="tab-content active">
+            <div class="tab-header">
+                <h3>Danh sách Tài khoản</h3>
+                <button class="btn-add" onclick="openUserModalForAdd()">+ Thêm Tài khoản</button>
+            </div>
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Email</th>
+                        <th>Vai trò (Role)</th>
+                        <th>Trạng thái</th>
+                        <th>Hành động</th>
+                    </tr>
+                </thead>
+                <tbody id="users-table-body">
+                    <!-- Dữ liệu sẽ được render bằng JS qua API -->
+                    <tr>
+                        <td>1</td>
+                        <td>admin@example.com</td>
+                        <td><span style="color:red; font-weight:bold;">admin</span></td>
+                        <td>Hoạt động</td>
+                        <td>
+                            <button class="action-btn btn-edit">Sửa</button>
+                            <button class="action-btn btn-delete">Xóa</button>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- TAB 2: QUẢN LÝ SẢN PHẨM -->
+        <div id="tab-products" class="tab-content">
+            <div class="tab-header">
+                <h3>Danh sách Sản phẩm</h3>
+                <button class="btn-add" onclick="openModalForAdd()">+ Thêm Sản phẩm</button>
+            </div>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Mã SP</th>
+                        <th>Tên Sản phẩm</th>
+                        <th>Giá bán</th>
+                        <th>Tồn kho</th>
+                        <th>Hành động</th>
+                    </tr>
+                </thead>
+                <tbody id="products-table-body">
+                    <!-- Dữ liệu sẽ được render bằng JS qua API -->
+                    <tr>
+                        <td>SP001</td>
+                        <td>Áo thun nam cao cấp</td>
+                        <td>250,000 VNĐ</td>
+                        <td>150</td>
+                        <td>
+                            <button class="action-btn btn-edit">Sửa</button>
+                            <button class="action-btn btn-delete">Xóa</button>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- TAB 3: THỐNG KÊ DOANH THU -->
+        <div id="tab-stats" class="tab-content">
+            <div class="tab-header">
+                <h3>Tổng quan Doanh thu (7 Ngày qua)</h3>
+            </div>
+            <div class="chart-container">
+                <canvas id="revenueChart"></canvas>
+            </div>
+        </div>
+    
+
+        <!-- TAB: QUẢN LÝ ĐƠN HÀNG -->
+        <div id="tab-orders" class="tab-content">
+            <div class="tab-header">
+                <h3>Danh sách Đơn hàng</h3>
+            </div>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Mã ĐH</th>
+                        <th>Mã KH (User ID)</th>
+                        <th>Tổng tiền</th>
+                        <th>Ngày đặt</th>
+                        <th>Trạng thái</th>
+                        <th>Hành động</th>
+                    </tr>
+                </thead>
+                <tbody id="orders-table-body">
+                    <!-- Dữ liệu sẽ được render bằng JS -->
+                </tbody>
+            </table>
+        </div>
+
+    </div>
+
+    <!-- KHUNG FORM THÊM/SỬA SẢN PHẨM (MODAL) -->
+    <div id="product-modal" class="modal">
+        <div class="modal-content">
+            <h3 id="modal-title">Thêm Sản phẩm</h3>
+            
+            <!-- Trường ẩn để lưu ID khi đang ở chế độ Sửa -->
+            <input type="hidden" id="modal-id">
+            
+            <div class="input-group">
+                <label>Tên sản phẩm:</label>
+                <input type="text" id="modal-name" placeholder="Nhập tên sản phẩm">
+            </div>
+            <div class="input-group">
+                <label>Giá bán (VNĐ):</label>
+                <input type="number" id="modal-price" placeholder="Ví dụ: 250000">
+            </div>
+            <div class="input-group">
+                <label>Tồn kho (Số lượng):</label>
+                <input type="number" id="modal-stock" placeholder="Ví dụ: 100">
+            </div>
+            
+            <div class="modal-actions">
+                <button class="btn-cancel" onclick="closeModal()">Hủy</button>
+                <button class="btn-save" onclick="saveProduct()">Lưu thông tin</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- KHUNG FORM THÊM/SỬA TÀI KHOẢN (MODAL) -->
+    <div id="user-modal" class="modal">
+        <div class="modal-content">
+            <h3 id="user-modal-title">Thêm Tài khoản</h3>
+            
+            <input type="hidden" id="user-modal-id">
+            
+            <div class="input-group">
+                <label>Email:</label>
+                <input type="email" id="user-modal-email" placeholder="Nhập email">
+            </div>
+            <div class="input-group" id="user-password-group">
+                <label>Mật khẩu (Chỉ nhập khi thêm mới):</label>
+                <input type="password" id="user-modal-password" placeholder="Nhập mật khẩu">
+            </div>
+            <div class="input-group">
+                <label>Vai trò:</label>
+                <select id="user-modal-role" style="width: 100%; padding: 10px; border-radius: 4px; border: 1px solid #ccc;">
+                    <option value="user">Người dùng thường (User)</option>
+                    <option value="admin">Quản trị viên (Admin)</option>
+                </select>
+            </div>
+            <div class="input-group">
+                <label>Trạng thái:</label>
+                <select id="user-modal-status" style="width: 100%; padding: 10px; border-radius: 4px; border: 1px solid #ccc;">
+                    <option value="true">Hoạt động</option>
+                    <option value="false">Khóa</option>
+                </select>
+            </div>
+            
+            <div class="modal-actions">
+                <button class="btn-cancel" onclick="closeUserModal()">Hủy</button>
+                <button class="btn-save" onclick="saveUser()">Lưu thông tin</button>
+            </div>
+        </div>
+    </div>
+
+    
+    <script>
+        // 1. KIỂM TRA QUYỀN TRUY CẬP (Kế thừa từ code cũ)
+        const token = localStorage.getItem('ecommerce_token');
+        if (!token) window.location.href = 'index.html';
+
+        // Gọi API xác thực Admin ngay khi load trang
+        fetch('http://127.0.0.1:8000/admin/dashboard', {
+            method: 'GET',
+            headers: { 'Authorization': `Bearer ${token}` }
+        })
+        .then(response => {
+            if (response.status === 403) {
+                alert("Bạn không có quyền truy cập trang này!");
+                window.location.href = 'user.html'; 
+            } else if (response.status === 401) {
+                logout();
+            }
+        });
+
+        // 2. LOGIC CHUYỂN TAB
+        function switchTab(tabId, element) {
+            // Ẩn tất cả nội dung tab
+            document.querySelectorAll('.tab-content').forEach(tab => tab.classList.remove('active'));
+            // Bỏ highlight tất cả menu
+            document.querySelectorAll('.menu-item').forEach(menu => menu.classList.remove('active'));
+            
+            // Hiển thị tab được chọn
+            document.getElementById(tabId).classList.add('active');
+            element.classList.add('active');
+
+            // Nạp dữ liệu tương ứng khi bấm vào Tab
+            if (tabId === 'tab-users') loadUsers();
+            if (tabId === 'tab-products') loadProducts();
+            if (tabId === 'tab-orders') loadOrders();
+            if (tabId === 'tab-stats') loadStatistics();
+        }
+
+        // 3. CÁC HÀM GỌI API 
+        // Tài khoản
+        function loadUsers() {
+            fetch('http://127.0.0.1:8000/admin/users', {
+                method: 'GET',
+                headers: { 'Authorization': `Bearer ${token}` }
+            })
+            .then(response => response.json())
+            .then(data => {
+                const tbody = document.getElementById('users-table-body');
+                tbody.innerHTML = ''; // Xóa dữ liệu mẫu cũ
+                
+                data.forEach(user => {
+                    const roleStyle = user.role === 'admin' ? 'color: red; font-weight: bold;' : '';
+                    const statusText = user.is_active ? 'Hoạt động' : 'Đã khóa';
+                    
+                    tbody.innerHTML += `
+                        <tr>
+                            <td>${user.id}</td>
+                            <td>${user.email}</td>
+                            <td><span style="${roleStyle}">${user.role}</span></td>
+                            <td>${statusText}</td>
+                            <td>
+                                <button class="action-btn btn-edit" onclick="openUserModalForEdit(${user.id}, '${user.email}', '${user.role}',${user.is_active})">Sửa</button>
+                                <button class="action-btn btn-delete" onclick="deleteUser(${user.id})">Xóa</button>
+                            </td>
+                        </tr>
+                    `;
+                });
+            })
+            .catch(error => console.error("Lỗi tải danh sách người dùng:", error));
+        }
+
+        // --- LOGIC QUẢN LÝ FORM TÀI KHOẢN ---
+
+        function openUserModalForAdd() {
+            document.getElementById('user-modal-title').innerText = "Thêm Tài khoản mới";
+            document.getElementById('user-modal-id').value = "";
+            document.getElementById('user-modal-email').value = "";
+            document.getElementById('user-modal-email').disabled = false; // Cho phép nhập email
+            document.getElementById('user-modal-password').value = "";
+            document.getElementById('user-password-group').style.display = "block"; // Hiện ô mật khẩu
+            document.getElementById('user-modal-role').value = "user";
+            document.getElementById('user-modal-status').value = "true";
+            document.getElementById('user-modal').classList.add('active');
+        }
+
+        function openUserModalForEdit(id, email, role, isActive) {
+            document.getElementById('user-modal-title').innerText = "Chỉnh sửa Tài khoản";
+            document.getElementById('user-modal-id').value = id;
+            document.getElementById('user-modal-email').value = email;
+            document.getElementById('user-modal-email').disabled = true; // Khóa không cho đổi email
+            document.getElementById('user-password-group').style.display = "none"; // Ẩn ô mật khẩu khi sửa
+            document.getElementById('user-modal-role').value = role;
+            document.getElementById('user-modal-status').value = isActive ? "true" : "false";
+            document.getElementById('user-modal').classList.add('active');
+        }
+
+        function closeUserModal() {
+            document.getElementById('user-modal').classList.remove('active');
+        }
+
+        function saveUser() {
+            const id = document.getElementById('user-modal-id').value;
+            const email = document.getElementById('user-modal-email').value;
+            const password = document.getElementById('user-modal-password').value;
+            const role = document.getElementById('user-modal-role').value;
+            const isActive = document.getElementById('user-modal-status').value === "true";
+
+            let payload = {};
+            let method = id ? 'PUT' : 'POST';
+            let url = id ? `http://127.0.0.1:8000/admin/users/${id}` : 'http://127.0.0.1:8000/admin/users';
+
+            if (!id) {
+                // --- BẮT ĐẦU PHẦN KIỂM TRA (VALIDATE) KHI THÊM MỚI ---
+                if (!email || !password) { 
+                    alert("Vui lòng điền Email và Mật khẩu!"); 
+                    return; 
+                }
+                
+                // 1. Kiểm tra định dạng email
+                const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+                if (!emailRegex.test(email)) {
+                    alert("Email không hợp lệ! Vui lòng nhập đúng định dạng (VD: name@domain.com).");
+                    return;
+                }
+
+                // 2. Kiểm tra độ dài mật khẩu
+                if (password.length < 8) {
+                    alert("Mật khẩu quá ngắn! Yêu cầu tối thiểu 8 ký tự.");
+                    return;
+                }
+                // --- KẾT THÚC PHẦN KIỂM TRA ---
+
+                payload = { email: email, password: password, role: role, is_active: isActive };
+            } else {
+                // Sửa tài khoản chỉ gửi lên role và is_active
+                payload = { role: role, is_active: isActive };
+            }
+
+            fetch(url, {
+                method: method,
+                headers: { 
+                    'Authorization': `Bearer ${token}`,
+                    'Content-Type': 'application/json' 
+                },
+                body: JSON.stringify(payload)
+            })
+            .then(async response => {
+                if (response.ok) {
+                    alert("Lưu dữ liệu tài khoản thành công!");
+                    closeUserModal();
+                    loadUsers();
+                } else {
+                    const data = await response.json();
+                    alert(data.detail || "Đã xảy ra lỗi khi lưu!");
+                }
+            });
+        }
+
+        function deleteUser(userId) {
+            if (!confirm("Cảnh báo: Bạn có chắc chắn muốn xóa tài khoản này không?")) return;
+
+            fetch(`http://127.0.0.1:8000/admin/users/${userId}`, {
+                method: 'DELETE',
+                headers: { 'Authorization': `Bearer ${token}` }
+            })
+            .then(async response => {
+                if (response.ok) {
+                    alert("Đã xóa tài khoản!");
+                    loadUsers();
+                } else {
+                    const data = await response.json();
+                    alert(data.detail || "Không thể xóa tài khoản này!");
+                }
+            });
+        }
+
+        // Sản phẩm
+        function loadProducts() {
+            fetch('http://127.0.0.1:8000/admin/products', {
+                method: 'GET',
+                headers: { 'Authorization': `Bearer ${token}` }
+            })
+            .then(response => response.json())
+            .then(data => {
+                const tbody = document.getElementById('products-table-body');
+                tbody.innerHTML = ''; 
+                
+                data.forEach(product => {
+                    // Định dạng giá tiền Việt Nam
+                    const formattedPrice = new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(product.price);
+                    
+                    tbody.innerHTML += `
+                        <tr>
+                            <td>SP00${product.id}</td>
+                            <td>${product.name}</td>
+                            <td>${formattedPrice}</td>
+                            <td>${product.stock}</td>
+                            <td>
+                                <button class="action-btn btn-edit" onclick="openModalForEdit(${product.id}, '${product.name}', ${product.price}, ${product.stock})">Sửa</button>
+                                <button class="action-btn btn-delete" onclick="deleteProduct(${product.id})">Xóa</button>
+                            </td>
+                        </tr>
+                    `;
+                });
+            })
+            .catch(error => console.error("Lỗi tải sản phẩm:", error));
+        }
+
+        // --- LOGIC QUẢN LÝ FORM SẢN PHẨM ---
+
+        // Mở form để Thêm mới (Xóa trắng dữ liệu cũ)
+        function openModalForAdd() {
+            document.getElementById('modal-title').innerText = "Thêm Sản phẩm mới";
+            document.getElementById('modal-id').value = "";
+            document.getElementById('modal-name').value = "";
+            document.getElementById('modal-price').value = "";
+            document.getElementById('modal-stock').value = "";
+            document.getElementById('product-modal').classList.add('active');
+        }
+
+        // Mở form để Sửa (Điền sẵn dữ liệu cũ)
+        function openModalForEdit(id, name, price, stock) {
+            document.getElementById('modal-title').innerText = "Chỉnh sửa Sản phẩm";
+            document.getElementById('modal-id').value = id;
+            document.getElementById('modal-name').value = name;
+            document.getElementById('modal-price').value = price;
+            document.getElementById('modal-stock').value = stock;
+            document.getElementById('product-modal').classList.add('active');
+        }
+
+        // Đóng form
+        function closeModal() {
+            document.getElementById('product-modal').classList.remove('active');
+        }
+
+        // Xử lý nút Lưu (Tự động biết là đang Thêm hay Sửa dựa vào modal-id)
+        function saveProduct() {
+            const id = document.getElementById('modal-id').value;
+            const name = document.getElementById('modal-name').value;
+            const price = document.getElementById('modal-price').value;
+            const stock = document.getElementById('modal-stock').value;
+
+            if (!name || !price || !stock) {
+                alert("Vui lòng điền đầy đủ thông tin!");
+                return;
+            }
+
+            const payload = {
+                name: name,
+                price: parseInt(price),
+                stock: parseInt(stock)
+            };
+
+            // Nếu không có ID -> Thêm mới (POST). Nếu có ID -> Sửa (PUT)
+            const method = id ? 'PUT' : 'POST';
+            const url = id ? `http://127.0.0.1:8000/admin/products/${id}` : 'http://127.0.0.1:8000/admin/products';
+
+            fetch(url, {
+                method: method,
+                headers: { 
+                    'Authorization': `Bearer ${token}`,
+                    'Content-Type': 'application/json' 
+                },
+                body: JSON.stringify(payload)
+            })
+            .then(response => {
+                if (response.ok) {
+                    alert("Lưu dữ liệu thành công!");
+                    closeModal();
+                    loadProducts(); // Tải lại bảng dữ liệu
+                } else {
+                    alert("Đã xảy ra lỗi khi lưu!");
+                }
+            });
+        }
+
+        function deleteProduct(productId) {
+            if (!confirm("Bạn có chắc chắn muốn xóa sản phẩm này không?")) return; // Hỏi lại trước khi xóa
+
+            fetch(`http://127.0.0.1:8000/admin/products/${productId}`, {
+                method: 'DELETE',
+                headers: { 'Authorization': `Bearer ${token}` }
+            })
+            .then(response => {
+                if (response.ok) {
+                    alert("Xóa thành công!");
+                    loadProducts(); // Tải lại bảng ngay lập tức để cập nhật giao diện
+                } else {
+                    alert("Lỗi khi xóa sản phẩm!");
+                }
+            });
+        }
+
+        // --- LOGIC QUẢN LÝ ĐƠN HÀNG ---
+
+        function loadOrders() {
+            fetch('http://127.0.0.1:8000/admin/orders', {
+                method: 'GET',
+                headers: { 'Authorization': `Bearer ${token}` }
+            })
+            .then(response => response.json())
+            .then(data => {
+                const tbody = document.getElementById('orders-table-body');
+                tbody.innerHTML = ''; 
+                
+                data.forEach(order => {
+                    const formattedPrice = new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(order.total_amount);
+                    const dateObj = new Date(order.created_date);
+                    const formattedDate = dateObj.toLocaleDateString('vi-VN') + " " + dateObj.toLocaleTimeString('vi-VN');
+                    
+                    // Đổi màu text theo trạng thái cho đẹp
+                    let statusColor = "black";
+                    if(order.status === "Đang giao") statusColor = "#3498db";
+                    if(order.status === "Hoàn thành") statusColor = "#27ae60";
+                    if(order.status === "Đã hủy") statusColor = "#e74c3c";
+
+                    tbody.innerHTML += `
+                        <tr>
+                            <td>DH00${order.id}</td>
+                            <td>${order.user_id}</td>
+                            <td>${formattedPrice}</td>
+                            <td>${formattedDate}</td>
+                            <td><strong style="color: ${statusColor}">${order.status}</strong></td>
+                            <td>
+                                <button class="action-btn btn-edit" style="background:#f39c12" onclick="changeOrderStatus(${order.id}, '${order.status}')">Đổi Trạng thái</button>
+                            </td>
+                        </tr>
+                    `;
+                });
+            })
+            .catch(error => console.error("Lỗi tải đơn hàng:", error));
+        }
+
+        function changeOrderStatus(orderId, currentStatus) {
+            // Cho Admin chọn trạng thái mới
+            const newStatus = prompt("Nhập trạng thái mới (Chờ xác nhận / Đang giao / Hoàn thành / Đã hủy):", currentStatus);
+            
+            if (!newStatus || newStatus === currentStatus) return;
+
+            fetch(`http://127.0.0.1:8000/admin/orders/${orderId}/status`, {
+                method: 'PUT',
+                headers: { 
+                    'Authorization': `Bearer ${token}`,
+                    'Content-Type': 'application/json' 
+                },
+                body: JSON.stringify({ status: newStatus })
+            })
+            .then(response => {
+                if (response.ok) {
+                    alert("Đã cập nhật trạng thái đơn hàng!");
+                    loadOrders(); // Tải lại bảng
+                } else {
+                    alert("Lỗi khi cập nhật trạng thái!");
+                }
+            });
+        }
+
+         // 4. KHỞI TẠO BIỂU ĐỒ CHART.JS
+        let revenueChartInstance = null;
+
+        function loadStatistics() {
+            const ctx = document.getElementById('revenueChart').getContext('2d');
+            
+            // Hủy biểu đồ cũ nếu đã vẽ để tránh lỗi ghi đè (overlap)
+            if (revenueChartInstance) {
+                revenueChartInstance.destroy();
+            }
+
+            // Dữ liệu giả lập (Sau này sẽ thay bằng dữ liệu fetch từ API GET /admin/statistics/revenue)
+            const labels_data = ['Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7', 'CN'];
+            const revenue_data = [1200000, 1900000, 3000000, 5000000, 2000000, 3000000, 4500000];
+
+            revenueChartInstance = new Chart(ctx, {
+                type: 'bar', // Có thể đổi thành 'line' (đường) hoặc 'pie' (tròn)
+                data: {
+                    labels: labels_data,
+                    datasets: [{
+                        label: 'Doanh thu (VNĐ)',
+                        data: revenue_data,
+                        backgroundColor: 'rgba(52, 152, 219, 0.6)',
+                        borderColor: 'rgba(41, 128, 185, 1)',
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    scales: {
+                        y: { beginAtZero: true }
+                    }
+                }
+            });
+        }
+
+        // Tải biểu đồ lần đầu nếu tab thống kê được đặt làm mặc định
+        // loadStatistics();
+
+        // 5. ĐĂNG XUẤT
+        function logout() {
+            localStorage.clear();
+            window.location.href = 'index.html';
+        }
+    </script>
+</body>
+</html>
