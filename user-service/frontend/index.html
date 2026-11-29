@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Đăng nhập</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; display: flex; justify-content: center; align-items: center; height: 100vh; background-color: #f0f2f5; margin: 0; }
+        .auth-box { background: white; padding: 30px; border-radius: 10px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); width: 380px; box-sizing: border-box; }
+        
+        .tabs { display: flex; margin-bottom: 20px; cursor: pointer; text-align: center; }
+        .tab { flex: 1; padding: 10px; font-weight: bold; color: #888; border-bottom: 2px solid #ddd; transition: 0.3s; }
+        .tab.active { color: #ee4d2d; border-bottom: 2px solid #ee4d2d; }
+        
+        .input-group { margin-bottom: 12px; }
+        input[type="text"], input[type="email"], input[type="password"] { width: 100%; padding: 12px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; font-size: 14px; outline: none; }
+        input:focus { border-color: #888; }
+        
+        /* Ẩn con mắt mặc định của trình duyệt (Chrome, Edge) */
+        input[type="password"]::-ms-reveal,
+        input[type="password"]::-ms-clear,
+        input[type="password"]::-webkit-reveal,
+        input[type="password"]::-webkit-credentials-auto-fill-button {
+            display: none !important;
+        }
+
+        .password-wrapper { display: flex; align-items: center; border: 1px solid #ccc; border-radius: 4px; background: #fff; overflow: hidden; }
+        .password-wrapper input { border: none; margin: 0; flex-grow: 1; }
+        .password-actions { display: flex; align-items: center; padding-right: 12px; font-size: 14px; }
+        .eye-icon { cursor: pointer; color: #888; margin-right: 5px; font-size: 16px; user-select: none; }
+        .divider { color: #ddd; margin-right: 10px; }
+        .forgot-link { color: #05a; text-decoration: none; font-size: 13px; }
+        
+        .remember-group { display: flex; align-items: center; font-size: 14px; color: #333; margin-bottom: 15px; cursor: pointer; }
+        .remember-group input { margin-right: 8px; cursor: pointer; }
+
+        button.btn-submit { width: 100%; padding: 12px; background: #ee4d2d; color: white; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; font-size: 15px; transition: 0.3s; margin-bottom: 15px; }
+        button.btn-submit:hover { background: #d73a1e; }
+        
+        .or-divider { display: flex; align-items: center; text-align: center; color: #ccc; font-size: 12px; margin-bottom: 15px; }
+        .or-divider::before, .or-divider::after { content: ''; flex: 1; border-bottom: 1px solid #eee; }
+        .or-divider span { padding: 0 10px; }
+
+        .social-login { display: flex; gap: 10px; }
+        .btn-social { flex: 1; padding: 10px; background: white; border: 1px solid #ccc; border-radius: 4px; cursor: pointer; display: flex; justify-content: center; align-items: center; font-size: 14px; color: #333; transition: 0.2s; }
+        
+        .screen { display: none; }
+        .screen.active { display: block; }
+
+        .back-btn { cursor: pointer; color: #ee4d2d; font-size: 18px; text-align: left; margin-bottom: 20px; font-weight: bold; display: flex; align-items: center; }
+        .btn-otp-method { width: 100%; padding: 15px; margin-bottom: 10px; background: white; border: 1px solid #ddd; border-radius: 5px; cursor: pointer; display: flex; align-items: center; font-size: 15px; }
+        .btn-otp-method:hover { border-color: #ee4d2d; }
+        #otp-input { letter-spacing: 10px; text-align: center; font-size: 24px; font-weight: bold; padding: 15px; }
+        #message { margin-top: 15px; font-weight: bold; font-size: 14px; text-align: center; min-height: 20px; }
+    </style>
+</head>
+<body>
+
+    <div class="auth-box">
+        <!-- Thanh Tabs -->
+        <div class="tabs" id="auth-tabs">
+            <div class="tab active" id="tab-login" onclick="switchTab('loginForm')">Đăng nhập</div>
+            <div class="tab" id="tab-register" onclick="switchTab('registerForm')">Đăng ký</div>
+        </div>
+
+        <!-- 1. MÀN HÌNH ĐĂNG NHẬP -->
+        <form id="loginForm" class="screen active">
+            <div class="input-group">
+                <input type="text" id="login-username" placeholder="Email/Số điện thoại" required>
+            </div>
+            <div class="input-group password-wrapper">
+                <input type="password" id="login-password" placeholder="Mật khẩu" required>
+                <div class="password-actions">
+                    <span class="eye-icon" onclick="togglePassword('login-password', this)">👁️</span>
+                    <span class="divider">|</span>
+                    <a href="#" class="forgot-link" onclick="showScreen('forgotPasswordScreen', false)">Quên mật khẩu?</a>
+                </div>
+            </div>
+            <div class="remember-group">
+                <input type="checkbox" id="remember">
+                <label for="remember">Duy trì đăng nhập</label>
+            </div>
+            <button type="submit" class="btn-submit">ĐĂNG NHẬP</button>
+            <div class="or-divider"><span>HOẶC</span></div>
+            <div class="social-login">
+                <button type="button" class="btn-social" onclick="window.location.href='http://127.0.0.1:8000/login/google'">
+                    <span style="color: #ea4335;">G</span> Google
+                </button>
+            </div>
+        </form>
+
+        <!-- 2. MÀN HÌNH ĐĂNG KÝ -->
+        <form id="registerForm" class="screen">
+            <div class="input-group"><input type="email" id="reg-email" placeholder="Email (Bắt buộc)" required></div>
+            <div class="input-group"><input type="text" id="reg-username" placeholder="Tên đăng nhập (Tùy chọn)"></div>
+            <div class="input-group"><input type="text" id="reg-phone" placeholder="Số điện thoại (Tùy chọn)"></div>
+            <div class="input-group password-wrapper">
+                <input type="password" id="reg-password" placeholder="Tạo mật khẩu" required>
+                <div class="password-actions"><span class="eye-icon" onclick="togglePassword('reg-password', this)">👁️</span></div>
+            </div>
+            <button type="submit" class="btn-submit" style="background: #28a745;">TẠO TÀI KHOẢN</button>
+        </form>
+
+        <!-- 3. MÀN HÌNH BẮT ĐẦU QUÊN MẬT KHẨU -->
+        <div id="forgotPasswordScreen" class="screen">
+            <div class="back-btn" onclick="switchTab('loginForm')">← <span style="color: black; font-size: 18px; margin-left: 10px; font-weight: normal;">Đặt lại mật khẩu</span></div>
+            <div class="input-group">
+                <input type="text" id="forgot-contact" placeholder="Email/Số Điện thoại">
+            </div>
+            <button class="btn-submit" onclick="processForgotPassword()">TIẾP THEO</button>
+        </div>
+
+        <!-- 4. MÀN HÌNH CHỌN OTP (Dùng chung) -->
+        <div id="otpSelectionScreen" class="screen">
+            <div class="back-btn" onclick="backFromOTPSelection()">← <span style="color: black; font-size: 18px; margin-left: 10px; font-weight: normal;">Chọn phương thức</span></div>
+            <p style="text-align: center; color: #666; font-size: 14px;">Gửi mã xác nhận đến:</p>
+            <h3 style="text-align: center; margin-top:0;" id="display-contact"></h3>
+            
+            <button id="btn-otp-email" class="btn-otp-method" onclick="requestOTP('email')"><span style="font-size: 20px; margin-right: 15px;">✉️</span> Gửi qua Email</button>
+            <button id="btn-otp-sms" class="btn-otp-method" onclick="requestOTP('sms')"><span style="font-size: 20px; margin-right: 15px;">💬</span> Tin nhắn SMS</button>
+        </div>
+
+        <!-- 5. MÀN HÌNH NHẬP OTP (Dùng chung) -->
+        <div id="otpVerifyScreen" class="screen text-center">
+            <div class="back-btn" onclick="showScreen('otpSelectionScreen', false)">← <span style="color: black; font-size: 18px; margin-left: 10px; font-weight: normal;">Đổi phương thức</span></div>
+            <h3 style="text-align: center; margin-top:0;">Nhập mã xác nhận</h3>
+            <div class="input-group">
+                <input type="text" id="otp-input" placeholder="------" maxlength="6">
+            </div>
+            <button class="btn-submit" onclick="proceedFromOTP()" style="background: #28a745;">TIẾP THEO</button>
+        </div>
+
+        <!-- 6. MÀN HÌNH THIẾT LẬP MẬT KHẨU MỚI -->
+        <div id="setNewPasswordScreen" class="screen">
+            <div class="back-btn" onclick="showScreen('otpVerifyScreen', false)">← <span style="color: black; font-size: 18px; margin-left: 10px; font-weight: normal;">Thiết Lập Mật Khẩu</span></div>
+            <h4 style="text-align: center; margin-top:0;">Tạo mật khẩu mới</h4>
+            <div class="input-group password-wrapper">
+                <input type="password" id="new-password" placeholder="Mật khẩu">
+                <div class="password-actions"><span class="eye-icon" onclick="togglePassword('new-password', this)">👁️</span></div>
+            </div>
+            <ul style="color: #888; font-size: 13px; line-height: 1.8; padding-left: 20px; text-align: left; margin-bottom: 20px;">
+                <li>Ít nhất một kí tự viết thường.</li>
+                <li>Ít nhất một kí tự viết hoa.</li>
+                <li>8-16 kí tự</li>
+                <li>Chỉ các chữ cái, số và ký tự phổ biến mới có thể được sử dụng</li>
+            </ul>
+            <button class="btn-submit" onclick="submitNewPassword()">TIẾP THEO</button>
+        </div>
+
+        <div id="message"></div>
+    </div>
+
+    <script>
+        const messageBox = document.getElementById('message');
+        
+        // BIẾN TOÀN CỤC TRẠNG THÁI
+        let otpFlowMode = 'register'; 
+        let contactIdentifier = ''; 
+        let tempRegisterData = {}; 
+        let tempOtpCode = '';
+
+        // HÀM ĐIỀU HƯỚNG GIAO DIỆN
+        function showScreen(screenId, showTabs = false) {
+            document.querySelectorAll('.screen').forEach(el => el.classList.remove('active'));
+            document.getElementById(screenId).classList.add('active');
+            document.getElementById('auth-tabs').style.display = showTabs ? 'flex' : 'none';
+            messageBox.textContent = ''; 
+        }
+
+        function switchTab(screenId) {
+            showScreen(screenId, true);
+            document.getElementById('tab-login').classList.toggle('active', screenId === 'loginForm');
+            document.getElementById('tab-register').classList.toggle('active', screenId === 'registerForm');
+        }
+
+        function togglePassword(inputId, iconElement) {
+            const input = document.getElementById(inputId);
+            const isPassword = input.getAttribute('type') === 'password';
+            input.setAttribute('type', isPassword ? 'text' : 'password');
+            iconElement.textContent = isPassword ? '🙈' : '👁️';
+        }
+
+        function backFromOTPSelection() {
+            if (otpFlowMode === 'register') switchTab('registerForm');
+            else showScreen('forgotPasswordScreen', false);
+        }
+
+        // --- LUỒNG 1: ĐĂNG KÝ ---
+        document.getElementById('registerForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            const email = document.getElementById('reg-email').value;
+            const password = document.getElementById('reg-password').value;
+            const phone = document.getElementById('reg-phone').value || null;
+            const username = document.getElementById('reg-username').value || null;
+
+            // 1. Kiểm tra Validate cơ bản
+            if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { 
+                showMessage('Email không hợp lệ!', 'red'); return; 
+            }
+            const passRegex = /^(?=.*[a-z])(?=.*[A-Z])[A-Za-z\d@$!%*?&]{8,16}$/;
+            if (!passRegex.test(password)) { 
+                showMessage('Mật khẩu phải từ 8-16 ký tự, gồm ít nhất 1 chữ hoa và 1 chữ thường!', 'red'); return; 
+            }
+            if (phone && !/^0\d{9}$/.test(phone)) { 
+                showMessage('SĐT phải bắt đầu bằng 0 và có 10 số!', 'red'); return; 
+            }
+
+            // 2. Gọi API kiểm tra trùng lặp trên Server
+            showMessage('Đang kiểm tra thông tin...', 'black');
+            try {
+                const response = await fetch('http://127.0.0.1:8000/check-register-exists', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email: email, username: username, phone: phone })
+                });
+                
+                if (!response.ok) {
+                    const data = await response.json();
+                    showMessage(data.detail || 'Thông tin đã tồn tại!', 'red');
+                    return; 
+                }
+            } catch (error) { showMessage('Lỗi kết nối Server!', 'red'); return; }
+
+            // 3. Nếu OK, tiến hành chuyển màn hình
+            showMessage('', 'black'); 
+            tempRegisterData = { email: email, password: password, username: username, phone: phone };
+            
+            otpFlowMode = 'register';
+            document.getElementById('btn-otp-email').style.display = 'flex';
+            let displayText = email; 
+            
+            if (phone) {
+                document.getElementById('btn-otp-sms').style.display = 'flex';
+                displayText = email + ' / ' + phone; 
+            } else {
+                document.getElementById('btn-otp-sms').style.display = 'none';
+            }
+
+            document.getElementById('display-contact').textContent = displayText;
+            showScreen('otpSelectionScreen', false); 
+        });
+
+        // --- LUỒNG 2: QUÊN MẬT KHẨU ---
+        async function processForgotPassword() {
+            const contact = document.getElementById('forgot-contact').value;
+            if (!contact) { showMessage('Vui lòng nhập Email hoặc SĐT!', 'red'); return; }
+            
+            showMessage('Đang kiểm tra...', 'black');
+            try {
+                const response = await fetch('http://127.0.0.1:8000/check-user', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ contact: contact })
+                });
+                if (response.ok) {
+                    otpFlowMode = 'forgot';
+                    contactIdentifier = contact;
+                    document.getElementById('display-contact').textContent = contactIdentifier;
+                    
+                    const isEmail = contactIdentifier.includes('@');
+                    document.getElementById('btn-otp-email').style.display = isEmail ? 'flex' : 'none';
+                    document.getElementById('btn-otp-sms').style.display = !isEmail ? 'flex' : 'none';
+
+                    showScreen('otpSelectionScreen', false);
+                    showMessage('', 'black');
+                } else { showMessage('Tài khoản không tồn tại trên hệ thống!', 'red'); }
+            } catch (error) { showMessage('Lỗi kết nối Server!', 'red'); }
+        }
+
+        // --- YÊU CẦU GỬI OTP ---
+        async function requestOTP(method) {
+            let targetContact = '';
+            
+            if (otpFlowMode === 'register') {
+                targetContact = (method === 'email') ? tempRegisterData.email : tempRegisterData.phone;
+            } else {
+                targetContact = contactIdentifier;
+            }
+
+            if (method === 'sms' && !targetContact) {
+                showMessage('Không có số điện thoại hợp lệ để gửi SMS!', 'red'); return;
+            }
+            
+            showMessage('Đang gửi mã...', 'black');
+            try {
+                const response = await fetch('http://127.0.0.1:8000/send-otp', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ contact: targetContact, method: method })
+                });
+                if (response.ok) {
+                    showScreen('otpVerifyScreen', false); 
+                    showMessage('Mã OTP đã được gửi. (Xem tại Terminal)', 'green');
+                } else { showMessage('Lỗi khi gửi OTP!', 'red'); }
+            } catch (error) { showMessage('Lỗi kết nối Server!', 'red'); }
+        }
+
+        // --- XÁC THỰC OTP ---
+        async function proceedFromOTP() {
+            const otp = document.getElementById('otp-input').value;
+            if (otp.length < 6) { showMessage('Vui lòng nhập đủ mã OTP 6 số', 'red'); return; }
+            
+            if (otpFlowMode === 'register') {
+                showMessage('Đang xác thực...', 'black');
+                try {
+                    const response = await fetch('http://127.0.0.1:8000/verify-register', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ user_data: tempRegisterData, otp_code: otp })
+                    });
+                    if (response.ok) {
+                        switchTab('loginForm');
+                        document.getElementById('registerForm').reset();
+                        document.getElementById('otp-input').value = '';
+                        showMessage('Tạo tài khoản thành công! Vui lòng đăng nhập.', 'green');
+                    } else { 
+                        const data = await response.json();
+                        showMessage(data.detail || 'Mã OTP không hợp lệ!', 'red'); 
+                    }
+                } catch (error) { showMessage('Lỗi kết nối tới Server!', 'red'); }
+            } else {
+                tempOtpCode = otp;
+                showScreen('setNewPasswordScreen', false);
+            }
+        }
+
+        // --- ĐẶT LẠI MẬT KHẨU ---
+        async function submitNewPassword() {
+            const newPass = document.getElementById('new-password').value;
+            const passRegex = /^(?=.*[a-z])(?=.*[A-Z])[A-Za-z\d@$!%*?&]{8,16}$/;
+            if (!passRegex.test(newPass)) {
+                showMessage('Mật khẩu chưa đạt yêu cầu bảo mật!', 'red'); return;
+            }
+
+            showMessage('Đang cập nhật...', 'black');
+            try {
+                const response = await fetch('http://127.0.0.1:8000/reset-password', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ contact: contactIdentifier, otp_code: tempOtpCode, new_password: newPass })
+                });
+                const data = await response.json();
+                if (response.ok) {
+                    switchTab('loginForm');
+                    document.getElementById('forgot-contact').value = '';
+                    document.getElementById('new-password').value = '';
+                    document.getElementById('otp-input').value = '';
+                    showMessage('Đổi mật khẩu thành công! Hãy đăng nhập.', 'green');
+                } else { showMessage(data.detail || 'Mã OTP đã hết hạn hoặc sai!', 'red'); }
+            } catch (error) { showMessage('Lỗi kết nối!', 'red'); }
+        }
+
+        // --- ĐĂNG NHẬP ---
+        document.getElementById('loginForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            const formData = new URLSearchParams();
+            formData.append('username', document.getElementById('login-username').value);
+            formData.append('password', document.getElementById('login-password').value);
+            
+            showMessage('Đang xử lý...', 'black');
+            try {
+                const response = await fetch('http://127.0.0.1:8000/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                    body: formData
+                });
+                const data = await response.json();
+                if (response.ok) {
+                    showMessage('Đăng nhập thành công! Đang chuyển hướng...', 'green');
+                    // Lưu token và thông tin cơ bản
+                    localStorage.setItem('ecommerce_token', data.access_token);
+                    localStorage.setItem('user_email', data.email);
+                    
+                    // Điều hướng dựa theo Role
+                    setTimeout(() => {
+                        if (data.role === 'admin') {
+                            window.location.href = 'admin.html';
+                        } else {
+                            const redirectTarget = localStorage.getItem('redirect_after_login') || 'shop.html';
+                            localStorage.removeItem('redirect_after_login');
+                            window.location.href = redirectTarget;
+                        }
+                    }, 1000); // Đợi 1 giây rồi chuyển trang
+                } else {
+                    showMessage(data.detail || 'Sai thông tin đăng nhập!', 'red');
+                }
+            } catch (error) { showMessage('Lỗi kết nối!', 'red'); }
+        });
+
+        function showMessage(text, color) {
+            messageBox.style.color = color;
+            messageBox.textContent = text;
+        }
+
+        // BẮT TOKEN HOẶC LỖI TỪ URL KHI ĐĂNG NHẬP BẰNG GOOGLE XONG
+        window.onload = function() {
+            const urlParams = new URLSearchParams(window.location.search);
+
+            // XỬ LÝ HIỂN THỊ LỖI NẾU TÀI KHOẢN BỊ KHÓA
+            const errorMsg = urlParams.get('error');
+            if (errorMsg) {
+                showMessage(errorMsg, 'red');
+                window.history.replaceState({}, document.title, "/"); // Xóa rác trên URL
+                return; // Dừng lại, không chạy code đăng nhập bên dưới nữa
+            }
+
+            const token = urlParams.get('token');
+            const email = urlParams.get('email');
+            const role = urlParams.get('role');
+            if (token) {
+                // Lưu thông tin y hệt như hàm xử lý submit form
+                localStorage.setItem('ecommerce_token', token);
+                localStorage.setItem('user_email', email);
+
+                // Xóa tham số trên URL cho đẹp
+                window.history.replaceState({}, document.title, "/");
+
+                // Điều hướng dựa theo Role
+                setTimeout(() => {
+                    if (role === 'admin') {
+                        window.location.href = 'admin.html';
+                    } else {
+                        window.location.href = 'user.html';
+                    }
+                }, 500);
+            }
+        };
+    </script>
+</body>
+</html>

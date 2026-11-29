@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tài khoản của bạn - FUTSAL SHOP</title>
+    <style>
+        /* --- RESET & CƠ BẢN --- */
+        :root {
+            --primary: #d9232e;
+            --primary-dark: #b31922;
+            --dark: #1e242b;
+            --gray: #666;
+            --light-bg: #f5f6f8;
+            --border: #e5e7eb;
+        }
+
+        * { box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Tahoma, sans-serif; margin: 0; padding: 0; background-color: var(--light-bg); color: #222; }
+        a { text-decoration: none; color: inherit; }
+        button { cursor: pointer; }
+
+        /* --- TOP HEADER ĐỒNG BỘ VỚI SHOP.HTML --- */
+        .top-header {
+            background: #fff;
+            border-bottom: 1px solid var(--border);
+            padding: 12px 40px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 24px;
+            position: sticky;
+            top: 0;
+            z-index: 200;
+        }
+        .brand-logo {
+            display: flex;
+            flex-direction: column;
+            line-height: 1.1;
+            cursor: pointer;
+        }
+        .brand-logo .main-title {
+            font-size: 22px;
+            font-weight: 900;
+            font-style: italic;
+            color: var(--primary);
+            letter-spacing: 0.5px;
+        }
+        .brand-logo .sub-title {
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 2px;
+            color: #333;
+            text-align: center;
+        }
+
+        .search-box {
+            flex: 1;
+            max-width: 640px;
+            position: relative;
+        }
+        .search-box input {
+            width: 100%;
+            padding: 10px 42px 10px 16px;
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+            font-size: 14px;
+            outline: none;
+        }
+        .search-box input:focus { border-color: var(--primary); }
+        .search-box span {
+            position: absolute;
+            right: 14px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #777;
+            pointer-events: none;
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 18px;
+            font-size: 14px;
+            font-weight: 600;
+        }
+        .icon-btn {
+            background: none;
+            border: none;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 14px;
+            font-weight: 600;
+            color: #222;
+            padding: 6px 8px;
+        }
+        .cart-badge {
+            background: var(--primary);
+            color: #fff;
+            font-size: 11px;
+            font-weight: 700;
+            padding: 2px 6px;
+            border-radius: 999px;
+            margin-left: 2px;
+        }
+
+        /* Dropdown Tài khoản */
+        .account-dropdown { position: relative; display: inline-block; }
+        .dropdown-content {
+            display: none;
+            position: absolute;
+            right: 0;
+            background-color: white;
+            min-width: 170px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.12);
+            z-index: 300;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            top: 100%;
+            padding: 6px 0;
+        }
+        .dropdown-content a {
+            color: #222;
+            padding: 10px 16px;
+            text-decoration: none;
+            display: block;
+            font-size: 14px;
+            font-weight: 500;
+        }
+        .dropdown-content a:hover { background-color: #fef2f2; color: var(--primary); }
+        .account-dropdown:hover .dropdown-content { display: block; }
+
+        /* --- NAVIGATION MENU ĐỒNG BỘ VỚI SHOP.HTML --- */
+        .main-nav {
+            background: #fff;
+            border-bottom: 1px solid var(--border);
+            padding: 0 40px;
+            display: flex;
+            align-items: center;
+            gap: 22px;
+            flex-wrap: wrap;
+            position: relative;
+            z-index: 150;
+        }
+        .nav-item {
+            position: relative;
+            padding: 14px 2px;
+            font-size: 13px;
+            font-weight: 700;
+            text-transform: uppercase;
+            color: #222;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+        .nav-item:hover, .nav-item.active { color: var(--primary); }
+        .nav-item.hot { color: var(--primary); }
+
+        .dropdown-menu {
+            display: none;
+            position: absolute;
+            top: 100%;
+            left: 0;
+            min-width: 220px;
+            background: #fff;
+            border: 1px solid var(--border);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.12);
+            padding: 8px 0;
+            z-index: 300;
+        }
+        .nav-item:hover .dropdown-menu { display: block; }
+        .dropdown-menu a {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 18px;
+            font-size: 13px;
+            font-weight: 600;
+            color: #222;
+            text-transform: uppercase;
+        }
+        .dropdown-menu a:hover {
+            background: #fef2f2;
+            color: var(--primary);
+        }
+
+        /* BREADCRUMB */
+        .breadcrumb { background: #e9ecef; padding: 10px 40px; font-size: 13px; color: #555; }
+        .breadcrumb a { color: #333; font-weight: 600; }
+        .breadcrumb a:hover { color: var(--primary); text-decoration: underline; }
+
+        /* --- LAYOUT CHÍNH --- */
+        .container { max-width: 1200px; margin: 30px auto; padding: 0 20px; }
+        .screen { display: none; }
+        .screen.active { display: block; }
+        h2 { font-size: 24px; margin-bottom: 20px; font-weight: 700; color: var(--dark); }
+
+        /* --- SCREEN 1: TÀI KHOẢN --- */
+        .account-layout { display: flex; gap: 30px; flex-wrap: wrap; }
+        .order-history { flex: 2; min-width: 300px; background: white; padding: 30px; box-shadow: 0 2px 8px rgba(0,0,0,0.04); border: 1px solid var(--border); border-radius: 8px; }
+        .account-info { flex: 1; min-width: 280px; background: white; padding: 30px; box-shadow: 0 2px 8px rgba(0,0,0,0.04); border: 1px solid var(--border); border-radius: 8px; }
+        .account-info h3 { margin-top: 0; font-size: 16px; border-bottom: 1px solid var(--border); padding-bottom: 15px; text-align: center; text-transform: uppercase; }
+        .info-row { display: flex; margin-bottom: 15px; font-size: 14px; }
+        .info-row .label { width: 100px; color: #666; }
+        .info-row .value { flex: 1; color: #000; font-weight: 500; }
+        .btn-link { display: inline-block; margin-top: 20px; font-size: 13px; font-weight: bold; cursor: pointer; border-bottom: 2px solid var(--primary); color: var(--primary); padding-bottom: 2px; }
+
+        /* --- SCREEN 2: DANH SÁCH ĐỊA CHỈ --- */
+        .address-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .btn-outline { border: 1px solid var(--dark); background: white; padding: 10px 20px; font-weight: bold; border-radius: 6px; transition: 0.2s; }
+        .btn-outline:hover { background: var(--primary); border-color: var(--primary); color: white; }
+
+        /* --- SCREEN 3: THÊM ĐỊA CHỈ MỚI --- */
+        .address-form { background: white; padding: 40px; border: 1px solid var(--border); border-radius: 8px; max-width: 800px; margin: 0 auto; }
+        .form-row { display: flex; gap: 20px; margin-bottom: 25px; }
+        .form-group { flex: 1; display: flex; flex-direction: column; }
+        .form-group label { font-size: 12px; font-weight: bold; color: #777; margin-bottom: 5px; text-transform: uppercase; letter-spacing: 1px; }
+        
+        .form-group input, .form-group select { padding: 10px 0; border: none; border-bottom: 1px solid #ccc; font-size: 15px; outline: none; background: transparent; }
+        .form-group input:focus, .form-group select:focus { border-bottom-color: var(--primary); }
+        
+        .checkbox-group { display: flex; align-items: center; gap: 10px; margin: 30px 0; font-size: 14px; }
+        .btn-submit-form { background: var(--dark); color: #fff; border: 1px solid var(--dark); padding: 12px 30px; font-weight: bold; border-radius: 6px; }
+        .btn-submit-form:hover { background: var(--primary); border-color: var(--primary); }
+        .btn-cancel { background: transparent; border: none; text-decoration: underline; margin-left: 20px; color: #666; font-size: 14px; }
+
+        /* CSS cho thẻ Địa chỉ */
+        .address-card { background: white; padding: 25px; border: 1px solid var(--border); border-radius: 8px; position: relative; }
+        .address-card .card-row { display: flex; margin-bottom: 12px; font-size: 14px; }
+        .address-card .card-label { width: 90px; color: #666; }
+        .address-card .card-value { flex: 1; color: #000; }
+        .address-actions { position: absolute; top: 25px; right: 25px; display: flex; gap: 15px; font-weight: bold; font-size: 13px; color: var(--primary); }
+        .address-actions span { cursor: pointer; }
+        .default-badge { color: #27ae60; font-size: 12px; margin-left: 10px; font-weight: 700; }
+    </style>
+</head>
+<body>
+
+    <!-- HEADER ĐỒNG BỘ VỚI SHOP.HTML -->
+    <header class="top-header">
+        <a href="shop.html" class="brand-logo" title="Về trang chủ mua hàng">
+            <span class="main-title">FUTSAL SHOP</span>
+            <span class="sub-title">- SPORT STORE -</span>
+        </a>
+
+        <div class="search-box">
+            <input type="text" id="user-search-input" placeholder="Bạn đang tìm kiếm giày cỏ nhân tạo, futsal, phụ kiện..." onkeydown="if(event.key === 'Enter') goToShopSearch()">
+            <span>🔍</span>
+        </div>
+
+        <div class="header-actions">
+            <div class="account-dropdown">
+                <span class="icon-btn">👤 Tài khoản ▾</span>
+                <div class="dropdown-content">
+                    <a href="#" onclick="showScreen('account-screen', 'Tài khoản'); return false;">Hồ sơ tài khoản</a>
+                    <a href="#" onclick="showScreen('address-list-screen', 'Tài khoản / Địa chỉ'); return false;">Sổ địa chỉ</a>
+                    <a href="#" onclick="logout(); return false;">Đăng xuất</a>
+                </div>
+            </div>
+            <a href="shop.html" class="icon-btn" title="Quay lại trang mua hàng">
+                🛍️ Giỏ hàng <span class="cart-badge" id="user-cart-count">0</span>
+            </a>
+        </div>
+    </header>
+
+    <!-- NAVIGATION MENU ĐỒNG BỘ VỚI SHOP.HTML -->
+    <nav class="main-nav">
+        <a href="shop.html" class="nav-item">Trang chủ</a>
+        <a href="shop.html#products-section" class="nav-item">Tất cả sản phẩm</a>
+
+        <div class="nav-item">
+            Giày sân cỏ nhân tạo ▾
+            <div class="dropdown-menu">
+                <a href="shop.html#products-section">Nike</a>
+                <a href="shop.html#products-section">Adidas</a>
+                <a href="shop.html#products-section">Puma</a>
+                <a href="shop.html#products-section">Mizuno</a>
+                <a href="shop.html#products-section">Kamito</a>
+                <a href="shop.html#products-section">Zocker</a>
+            </div>
+        </div>
+
+        <div class="nav-item">
+            Giày Futsal ▾
+            <div class="dropdown-menu">
+                <a href="shop.html#products-section">Futsal</a>
+                <a href="shop.html#products-section">Joma</a>
+                <a href="shop.html#products-section">Asics</a>
+                <a href="shop.html#products-section">Senda</a>
+            </div>
+        </div>
+
+        <div class="nav-item hot">
+            Hot Sales ▾
+            <div class="dropdown-menu">
+                <a href="shop.html#products-section">Black Fri-Deal 2026</a>
+                <a href="shop.html#products-section">Hot Sales - Giày cỏ nhân tạo</a>
+                <a href="shop.html#products-section">Hot Sales - Giày Futsal</a>
+            </div>
+        </div>
+
+        <div class="nav-item">
+            Phụ kiện ▾
+            <div class="dropdown-menu">
+                <a href="shop.html#products-section">Quần áo bóng đá</a>
+                <a href="shop.html#products-section">Trái bóng</a>
+                <a href="shop.html#products-section">Balo - Vớ - Lót giày</a>
+                <a href="shop.html#products-section">Hỗ trợ và phục hồi</a>
+            </div>
+        </div>
+
+        <a href="shop.html#news-section" class="nav-item">Tin tức giày</a>
+        <a href="shop.html#customers-section" class="nav-item">Khách hàng</a>
+        <a href="shop.html#footer-section" class="nav-item">Cửa hàng</a>
+        <a href="shop.html#footer-section" class="nav-item">Liên hệ</a>
+    </nav>
+
+    <!-- BREADCRUMB (BẤM "TRANG CHỦ" CHUYỂN THẲNG SANG SHOP.HTML) -->
+    <div class="breadcrumb">
+        <a href="shop.html">Trang chủ</a> / <span id="breadcrumb-text">Tài khoản</span>
+    </div>
+
+    <div class="container">
+        
+        <!-- MÀN HÌNH 1: THÔNG TIN TÀI KHOẢN -->
+        <div id="account-screen" class="screen active">
+            <h2>Tài khoản của bạn</h2>
+            <div class="account-layout">
+                <div class="order-history">
+                    <p style="font-weight: bold; margin-top: 0;">Bạn chưa đặt mua sản phẩm.</p>
+                    <a href="shop.html" class="btn-link">← Tiếp tục mua sắm tại cửa hàng</a>
+                </div>
+                <div class="account-info">
+                    <h3>Thông tin tài khoản</h3>
+                    <div class="info-row">
+                        <div class="label">Họ tên</div>
+                        <div class="value">: <span id="display-name">Chưa cập nhật</span></div>
+                    </div>
+                    <div class="info-row">
+                        <div class="label">Điện thoại</div>
+                        <div class="value">: <span id="display-phone">Chưa cập nhật</span></div>
+                    </div>
+                    <div class="info-row">
+                        <div class="label">Email</div>
+                        <div class="value">: <span id="display-email">đang tải...</span></div>
+                    </div>
+                    <div class="info-row">
+                        <div class="label">Địa chỉ</div>
+                        <div class="value">: <span id="display-address">Chưa cập nhật</span></div>
+                    </div>
+                    <span class="btn-link" onclick="showScreen('address-list-screen', 'Tài khoản / Địa chỉ')">XEM ĐỊA CHỈ</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- MÀN HÌNH 2: DANH SÁCH ĐỊA CHỈ -->
+        <div id="address-list-screen" class="screen">
+            <div class="address-header">
+                <h2>Địa chỉ</h2>
+                <button class="btn-outline" onclick="openAddAddressForm()">Thêm địa chỉ mới</button>
+            </div>
+            
+            <div id="address-list-container" style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px;">
+                <!-- Dữ liệu địa chỉ sẽ được render vào đây bằng JS -->
+            </div>
+            
+            <br>
+            <a href="#" onclick="showScreen('account-screen', 'Tài khoản'); return false;" style="color: #666; font-size: 14px; text-decoration: underline;">← Quay lại trang tài khoản</a>
+        </div>
+
+        <!-- MÀN HÌNH 3: THÊM MỚI ĐỊA CHỈ -->
+        <div id="add-address-screen" class="screen">
+            <h2>Thêm mới địa chỉ</h2>
+            <div class="address-form">
+                <input type="hidden" id="addr-id">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Họ</label>
+                        <input type="text" id="addr-last-name" placeholder="Nhập Họ của bạn">
+                    </div>
+                    <div class="form-group">
+                        <label>Tên</label>
+                        <input type="text" id="addr-first-name" placeholder="Nhập Tên của bạn">
+                    </div>
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Công ty</label>
+                        <input type="text" id="addr-company" placeholder="Nhập Công ty">
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Địa chỉ 1</label>
+                        <input type="text" id="addr-line1" placeholder="Địa chỉ 1">
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Địa chỉ 2</label>
+                        <input type="text" id="addr-line2" placeholder="Địa chỉ 2">
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Quốc gia</label>
+                        <select id="addr-country">
+                            <option value="">- Please Select --</option>
+                            <option value="VN">Việt Nam</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Số điện thoại</label>
+                        <input type="text" id="addr-phone" placeholder="Số điện thoại">
+                    </div>
+                </div>
+
+                <div class="checkbox-group">
+                    <input type="checkbox" id="addr-default">
+                    <label for="addr-default">Đặt làm địa chỉ mặc định.</label>
+                </div>
+
+                <div>
+                    <button class="btn-submit-form" onclick="saveAddress()">Thêm mới</button>
+                    <button class="btn-cancel" onclick="showScreen('address-list-screen', 'Tài khoản / Địa chỉ')">Hủy</button>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // 1. KIỂM TRA ĐĂNG NHẬP VÀ LOAD DỮ LIỆU
+        const token = localStorage.getItem('ecommerce_token');
+        if (!token) window.location.href = 'index.html';
+
+        function syncCartBadge() {
+            const cart = JSON.parse(localStorage.getItem('shop_cart') || '[]');
+            const totalItems = cart.reduce((sum, item) => sum + (item.qty || 0), 0);
+            const badge = document.getElementById('user-cart-count');
+            if (badge) badge.textContent = totalItems;
+        }
+
+        function goToShopSearch() {
+            const keyword = document.getElementById('user-search-input').value.trim();
+            if (keyword) {
+                window.location.href = `shop.html?q=${encodeURIComponent(keyword)}`;
+            } else {
+                window.location.href = 'shop.html';
+            }
+        }
+
+        fetch('http://127.0.0.1:8000/user/profile', {
+            method: 'GET',
+            headers: { 'Authorization': `Bearer ${token}` }
+        })
+        .then(response => {
+            if (!response.ok) logout();
+            return response.json();
+        })
+        .then(data => {
+            document.getElementById('display-email').textContent = data.email || "Lỗi tải Email";
+            document.getElementById('display-name').textContent = data.username || "Chưa cập nhật";
+            document.getElementById('display-phone').textContent = data.phone || "Chưa cập nhật";
+            loadAddresses(); 
+        })
+        .catch(() => {
+            document.getElementById('display-email').textContent = localStorage.getItem('user_email') || "Chưa xác định";
+        });
+
+        // 2. HÀM CHUYỂN ĐỔI MÀN HÌNH (SPA)
+        function showScreen(screenId, breadcrumbText) {
+            document.querySelectorAll('.screen').forEach(el => el.classList.remove('active'));
+            document.getElementById(screenId).classList.add('active');
+            document.getElementById('breadcrumb-text').textContent = breadcrumbText;
+
+            if (screenId === 'address-list-screen') {
+                loadAddresses();
+            }
+        }
+
+        // 3. HÀM TẢI VÀ HIỂN THỊ DANH SÁCH ĐỊA CHỈ
+        function loadAddresses() {
+            fetch('http://127.0.0.1:8000/user/addresses', {
+                method: 'GET',
+                headers: { 'Authorization': `Bearer ${token}` }
+            })
+            .then(response => response.json())
+            .then(data => {
+                const container = document.getElementById('address-list-container');
+                container.innerHTML = ''; 
+
+                if (!Array.isArray(data) || data.length === 0) {
+                    container.innerHTML = '<p style="grid-column: span 2; color: #666; font-style: italic;">Chưa có địa chỉ nào được lưu.</p>';
+                    return;
+                }
+
+                let hasDefault = false;
+
+                data.forEach(addr => {
+                    const isDefault = addr.is_default;
+                    if (isDefault) {
+                        hasDefault = true;
+                        document.getElementById('display-name').textContent = `${addr.last_name} ${addr.first_name}`;
+                        document.getElementById('display-phone').textContent = addr.phone;
+                        
+                        let fullAddress = addr.address_line1;
+                        if (addr.address_line2) fullAddress += `, ${addr.address_line2}`;
+                        fullAddress += `, ${addr.country}`;
+                        document.getElementById('display-address').textContent = fullAddress;
+                    }
+
+                    const defaultText = isDefault ? '<span class="default-badge">✓ (Địa chỉ mặc định)</span>' : '';
+                    const company = addr.company || '';
+                    let fullAddrHTML = addr.address_line1;
+                    if (addr.address_line2) fullAddrHTML += `, ${addr.address_line2}`;
+                    fullAddrHTML += `, ${addr.country}`;
+
+                    container.innerHTML += `
+                        <div class="address-card">
+                            <div class="address-actions">
+                                <span onclick="editAddress(${addr.id}, '${addr.last_name}', '${addr.first_name}', '${company}', '${addr.address_line1}', '${addr.address_line2 || ''}', '${addr.country}', '${addr.phone}', ${addr.is_default})">CHỈNH SỬA</span>
+                                ${!isDefault ? `<span onclick="deleteAddress(${addr.id})" style="font-size: 16px; font-weight: normal;">✕</span>` : ''}
+                            </div>
+                            
+                            <div class="card-row">
+                                <div class="card-label">Họ tên</div>
+                                <div class="card-value">: ${addr.last_name} ${addr.first_name} ${defaultText}</div>
+                            </div>
+                            <div class="card-row">
+                                <div class="card-label">Điện thoại</div>
+                                <div class="card-value">: ${addr.phone}</div>
+                            </div>
+                            <div class="card-row">
+                                <div class="card-label">Công ty</div>
+                                <div class="card-value">: ${company}</div>
+                            </div>
+                            <div class="card-row">
+                                <div class="card-label">Địa chỉ</div>
+                                <div class="card-value">: ${fullAddrHTML}</div>
+                            </div>
+                        </div>
+                    `;
+                });
+
+                if (!hasDefault) {
+                    document.getElementById('display-name').textContent = "Chưa cập nhật";
+                    document.getElementById('display-phone').textContent = "Chưa cập nhật";
+                    document.getElementById('display-address').textContent = "Chưa cập nhật";
+                }
+            });
+        }
+
+        // 4. QUẢN LÝ FORM THÊM/SỬA
+        function openAddAddressForm() {
+            document.querySelector('#add-address-screen h2').textContent = "Thêm mới địa chỉ";
+            document.getElementById('addr-id').value = "";
+            document.querySelectorAll('.address-form input, .address-form select').forEach(input => {
+                if (input.type === 'checkbox') input.checked = false;
+                else input.value = '';
+            });
+            showScreen('add-address-screen', 'Tài khoản / Địa chỉ / Thêm mới');
+        }
+
+        function editAddress(id, lastName, firstName, company, line1, line2, country, phone, isDefault) {
+            document.querySelector('#add-address-screen h2').textContent = "Chỉnh sửa địa chỉ";
+            document.getElementById('addr-id').value = id;
+            document.getElementById('addr-last-name').value = lastName;
+            document.getElementById('addr-first-name').value = firstName;
+            document.getElementById('addr-company').value = company;
+            document.getElementById('addr-line1').value = line1;
+            document.getElementById('addr-line2').value = line2;
+            document.getElementById('addr-country').value = country;
+            document.getElementById('addr-phone').value = phone;
+            document.getElementById('addr-default').checked = isDefault;
+            showScreen('add-address-screen', 'Tài khoản / Địa chỉ / Chỉnh sửa');
+        }
+
+        function saveAddress() {
+            const id = document.getElementById('addr-id').value;
+            const payload = {
+                last_name: document.getElementById('addr-last-name').value,
+                first_name: document.getElementById('addr-first-name').value,
+                company: document.getElementById('addr-company').value,
+                address_line1: document.getElementById('addr-line1').value,
+                address_line2: document.getElementById('addr-line2').value,
+                country: document.getElementById('addr-country').value,
+                phone: document.getElementById('addr-phone').value,
+                is_default: document.getElementById('addr-default').checked
+            };
+
+            if (!payload.first_name || !payload.last_name || !payload.address_line1 || !payload.phone) {
+                alert("Vui lòng điền các thông tin bắt buộc!");
+                return;
+            }
+
+            const method = id ? 'PUT' : 'POST';
+            const url = id ? `http://127.0.0.1:8000/user/addresses/${id}` : 'http://127.0.0.1:8000/user/addresses';
+
+            fetch(url, {
+                method: method,
+                headers: { 
+                    'Authorization': `Bearer ${token}`,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(payload)
+            })
+            .then(async response => {
+                if (response.ok) {
+                    alert("Lưu địa chỉ thành công!");
+                    showScreen('address-list-screen', 'Tài khoản / Địa chỉ');
+                    loadAddresses();
+                } else {
+                    const errorData = await response.json();
+                    alert(errorData.detail || "Lỗi khi lưu địa chỉ!");
+                }
+            });
+        }
+
+        function deleteAddress(id) {
+            if (!confirm("Bạn có chắc chắn muốn xóa địa chỉ này?")) return;
+
+            fetch(`http://127.0.0.1:8000/user/addresses/${id}`, {
+                method: 'DELETE',
+                headers: { 'Authorization': `Bearer ${token}` }
+            })
+            .then(response => {
+                if (response.ok) {
+                    alert("Đã xóa địa chỉ!");
+                    loadAddresses();
+                } else {
+                    alert("Lỗi khi xóa địa chỉ!");
+                }
+            });
+        }
+
+        // 5. HÀM ĐĂNG XUẤT
+        function logout() {
+            localStorage.removeItem('ecommerce_token');
+            localStorage.removeItem('user_email');
+            localStorage.removeItem('pending_cart_product');
+            localStorage.removeItem('redirect_after_login');
+            window.location.href = 'shop.html';
+        }
+
+        syncCartBadge();
+    </script>
+</body>
+</html>

@@ -1,0 +1,1180 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trang Quản Trị Hệ Thống</title>
+    <!-- Tích hợp Chart.js để vẽ biểu đồ -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, sans-serif; margin: 0; display: flex; background: #f4f7f6; height: 100vh; }
+        
+        /* SIDEBAR */
+        .sidebar { width: 250px; background: #2c3e50; color: white; display: flex; flex-direction: column; }
+        .sidebar h2 { text-align: center; padding: 20px 0; margin: 0; background: #1a252f; font-size: 20px; }
+        .menu-item { padding: 15px 20px; cursor: pointer; transition: 0.3s; border-bottom: 1px solid #34495e; }
+        .menu-item:hover, .menu-item.active { background: #e74c3c; }
+        .logout-btn { margin-top: auto; background: #c0392b; padding: 15px 20px; cursor: pointer; text-align: center; font-weight: bold; }
+        .logout-btn:hover { background: #e74c3c; }
+
+        /* MAIN CONTENT */
+        .main-content { flex: 1; padding: 30px; overflow-y: auto; }
+        .tab-content { display: none; background: white; padding: 25px; border-radius: 8px; box-shadow: 0 4px 10px rgba(0,0,0,0.05); }
+        .tab-content.active { display: block; }
+        .tab-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; gap: 12px; flex-wrap: wrap; }
+        .tab-header h3 { margin: 0; color: #2c3e50; font-size: 24px; }
+
+        /* NÚT & BẢNG */
+        .btn-add { background: #27ae60; color: white; border: none; padding: 10px 15px; border-radius: 4px; cursor: pointer; font-weight: bold; }
+        .btn-add:hover { background: #2ecc71; }
+
+        /* BỘ LỌC & THỐNG KÊ TỒN KHO SẢN PHẨM */
+        .product-toolbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 16px;
+            padding: 12px 14px;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 6px;
+        }
+        .filter-controls {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .filter-btn {
+            padding: 7px 12px;
+            border: 1px solid #cbd5e1;
+            background: #ffffff;
+            color: #334155;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 600;
+            transition: 0.2s;
+        }
+        .filter-btn:hover {
+            background: #f1f5f9;
+        }
+        .filter-btn.active {
+            background: #2c3e50;
+            color: #ffffff;
+            border-color: #2c3e50;
+        }
+        .search-input {
+            padding: 7px 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 4px;
+            font-size: 13px;
+            min-width: 210px;
+            background: #ffffff;
+        }
+        .stock-summary-bar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .stock-chip {
+            padding: 6px 12px;
+            border-radius: 4px;
+            font-size: 13px;
+            background: #ffffff;
+            border: 1px solid #dbe2ea;
+            color: #1e293b;
+        }
+        .stock-chip strong {
+            font-weight: 700;
+        }
+        .stock-chip.active-chip strong {
+            color: #27ae60;
+        }
+        .stock-chip.inactive-chip strong {
+            color: #e74c3c;
+        }
+
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { padding: 12px 15px; text-align: left; border-bottom: 1px solid #ddd; }
+        th { background-color: #f8f9fa; color: #333; }
+        tr:hover { background-color: #f1f2f6; }
+
+        .action-btn { padding: 5px 10px; border: none; border-radius: 3px; cursor: pointer; margin-right: 5px; font-size: 12px; color: white;}
+        .btn-status { background: #f39c12; }
+        .btn-edit { background: #3498db; }
+        .btn-delete { background: #e74c3c; }
+
+        /* BIỂU ĐỒ */
+        .chart-container { width: 100%; max-width: 800px; margin: auto; }
+
+        /* GIAO DIỆN HỘP THOẠI (MODAL) */
+        .modal { display: none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.5); align-items: center; justify-content: center; }
+        .modal.active { display: flex; }
+        .modal-content { background: white; padding: 25px; border-radius: 8px; width: 400px; box-shadow: 0 4px 15px rgba(0,0,0,0.2); }
+        .modal-content h3 { margin-top: 0; color: #2c3e50; border-bottom: 2px solid #eee; padding-bottom: 10px; margin-bottom: 20px;}
+        .input-group { margin-bottom: 15px; }
+        .input-group label { display: block; margin-bottom: 5px; font-weight: bold; font-size: 14px; color: #555; }
+        .input-group input { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; font-size: 14px;}
+        .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 25px; }
+        .btn-cancel { background: #95a5a6; color: white; border: none; padding: 10px 15px; border-radius: 4px; cursor: pointer; font-weight: bold;}
+        .btn-save { background: #27ae60; color: white; border: none; padding: 10px 20px; border-radius: 4px; cursor: pointer; font-weight: bold;}
+        .btn-cancel:hover { background: #7f8c8d; }
+        .btn-save:hover { background: #2ecc71; }
+
+        /* CHỌN SIZE & XEM TRƯỚC NHIỀU ẢNH */
+        .size-mode-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+        .size-mode-btn {
+            padding: 6px 12px; border: 1px solid #cbd5e1; border-radius: 4px;
+            background: #fff; cursor: pointer; font-size: 13px; font-weight: 600; color: #334155;
+        }
+        .size-mode-btn.active {
+            background: #2c3e50; color: #fff; border-color: #2c3e50;
+        }
+        .sizes-checkbox-grid { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px; }
+        .size-check-label {
+            display: inline-flex; align-items: center; gap: 6px;
+            padding: 6px 12px; border: 1px solid #cbd5e1; border-radius: 4px;
+            background: #f8fafc; cursor: pointer; font-size: 13.5px; font-weight: 600;
+            user-select: none;
+        }
+        .size-check-label input { width: auto; margin: 0; cursor: pointer; }
+        .no-size-note {
+            padding: 10px 12px; background: #f1f5f9; border: 1px dashed #94a3b8;
+            border-radius: 4px; color: #475569; font-size: 13.5px;
+        }
+        .multi-preview-box { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+        .multi-preview-item { position: relative; display: inline-block; }
+        .multi-preview-item img { width: 88px; height: 66px; object-fit: cover; border-radius: 4px; border: 1px solid #ddd; display: block; }
+        .multi-preview-remove {
+            position: absolute; top: -6px; right: -6px;
+            width: 20px; height: 20px; border-radius: 50%;
+            background: #e74c3c; color: #fff; border: none;
+            font-size: 12px; font-weight: bold; cursor: pointer; line-height: 1;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- THANH ĐIỀU HƯỚNG BÊN TRÁI -->
+    <div class="sidebar">
+        <h2> ADMIN </h2>
+        <div class="menu-item active" onclick="switchTab('tab-users', this)">👥 Quản lý Tài khoản</div>
+        <div class="menu-item" onclick="switchTab('tab-products', this)">📦 Quản lý Sản phẩm</div>
+        <div class="menu-item" onclick="switchTab('tab-orders', this)">🛒 Quản lý Đơn hàng</div>
+        <div class="menu-item" onclick="switchTab('tab-stats', this)">📊 Thống kê Doanh thu</div>
+        <div class="logout-btn" onclick="logout()">Đăng xuất</div>
+    </div>
+
+    <!-- KHU VỰC NỘI DUNG CHÍNH -->
+    <div class="main-content">
+
+        <!-- TAB 1: QUẢN LÝ TÀI KHOẢN -->
+        <div id="tab-users" class="tab-content active">
+            <div class="tab-header">
+                <h3>Danh sách Tài khoản</h3>
+                <button class="btn-add" onclick="openUserModalForAdd()">+ Thêm Tài khoản</button>
+            </div>
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Email</th>
+                        <th>Vai trò (Role)</th>
+                        <th>Trạng thái</th>
+                        <th>Hành động</th>
+                    </tr>
+                </thead>
+                <tbody id="users-table-body">
+                    <tr>
+                        <td>1</td>
+                        <td>admin@example.com</td>
+                        <td><span style="color:red; font-weight:bold;">admin</span></td>
+                        <td>Hoạt động</td>
+                        <td>
+                            <button class="action-btn btn-edit">Sửa</button>
+                            <button class="action-btn btn-delete">Xóa</button>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- TAB 2: QUẢN LÝ SẢN PHẨM -->
+        <div id="tab-products" class="tab-content">
+            <!-- VIEW 1: DANH SÁCH SẢN PHẨM -->
+            <div id="product-list-view">
+                <div class="tab-header">
+                    <h3>Danh sách Sản phẩm</h3>
+                    <button class="btn-add" onclick="openProductTabForAdd()">+ Thêm Sản phẩm</button>
+                </div>
+
+                <!-- BỘ LỌC TRẠNG THÁI & TỔNG TỒN KHO TOÀN BỘ -->
+                <div class="product-toolbar">
+                    <div class="filter-controls">
+                        <button type="button" class="filter-btn active" data-filter="all" onclick="setProductStatusFilter('all', this)">Tất cả</button>
+                        <button type="button" class="filter-btn" data-filter="active" onclick="setProductStatusFilter('active', this)">Đang kinh doanh</button>
+                        <button type="button" class="filter-btn" data-filter="inactive" onclick="setProductStatusFilter('inactive', this)">Ngừng kinh doanh</button>
+                        <input type="text" id="product-search-input" class="search-input" placeholder="Tìm tên, mã SP, danh mục..." oninput="renderProductsTable()">
+                    </div>
+
+                    <div class="stock-summary-bar">
+                        <span class="stock-chip">Tổng tồn kho: <strong id="total-stock-count">0</strong></span>
+                        <span class="stock-chip active-chip">Đang bán: <strong id="active-stock-count">0</strong></span>
+                        <span class="stock-chip inactive-chip">Ngừng bán: <strong id="inactive-stock-count">0</strong></span>
+                        <span class="stock-chip">Hiển thị: <strong id="visible-products-count">0/0</strong></span>
+                    </div>
+                </div>
+
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Mã SP</th>
+                            <th>Tên Sản phẩm</th>
+                            <th>Danh mục</th>
+                            <th>Giá bán</th>
+                            <th>Tồn kho</th>
+                            <th>Trạng thái</th>
+                            <th>Hành động</th>
+                        </tr>
+                    </thead>
+                    <tbody id="products-table-body">
+                        <!-- Dữ liệu render từ API http://127.0.0.1:8001/products -->
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- VIEW 2: TAB THÊM / SỬA SẢN PHẨM -->
+            <div id="product-form-tab" style="display: none;">
+                <div class="tab-header">
+                    <h3 id="product-tab-title">Thêm Sản phẩm mới</h3>
+                    <button class="btn-cancel" style="text-decoration: none; background: #95a5a6; color: #fff; padding: 8px 14px; border-radius: 4px;" onclick="closeProductTab()">
+                        ← Quay lại danh sách
+                    </button>
+                </div>
+
+                <input type="hidden" id="prod-id">
+
+                <div class="input-group">
+                    <label>Tên sản phẩm (*):</label>
+                    <input type="text" id="prod-name" placeholder="VD: Nike Mercurial Superfly 11 Academy TF" required>
+                </div>
+
+                <div class="input-group">
+                    <label>Danh mục (category):</label>
+                    <input type="text" id="prod-category" list="category-suggestions" placeholder="VD: Giày sân cỏ nhân tạo, Quần áo bóng đá, Trái bóng, Balo - Vớ - Lót giày...">
+                    <datalist id="category-suggestions">
+                        <option value="Giày sân cỏ nhân tạo">
+                        <option value="Giày Futsal">
+                        <option value="Quần áo bóng đá">
+                        <option value="Trái bóng">
+                        <option value="Balo - Vớ - Lót giày">
+                        <option value="Hỗ trợ và phục hồi">
+                    </datalist>
+                </div>
+
+                <div style="display: flex; gap: 15px;">
+                    <div class="input-group" style="flex: 1;">
+                        <label>Giá bán - FLOAT (*):</label>
+                        <input type="number" id="prod-price" step="any" min="0" placeholder="VD: 2350000" required>
+                    </div>
+                    <div class="input-group" style="flex: 1;">
+                        <label>Tồn kho - INTEGER:</label>
+                        <input type="number" id="prod-stock" min="0" placeholder="VD: 20">
+                    </div>
+                </div>
+
+                <div class="input-group">
+                    <label>Hình ảnh sản phẩm (nhập nhiều URL cách nhau bằng dấu phẩy/xuống dòng hoặc chọn nhiều ảnh từ máy):</label>
+                    <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+                        <textarea id="prod-image-url" rows="2" placeholder="https://.../anh1.jpg, https://.../anh2.jpg" style="flex: 1; min-width: 240px; padding: 10px; border: 1px solid #ccc; border-radius: 4px; font-family: inherit;"></textarea>
+                        <input type="file" id="prod-image-file" accept="image/*" multiple style="width: auto; padding: 6px;">
+                    </div>
+                    <div id="prod-image-preview-list" class="multi-preview-box"></div>
+                </div>
+
+                <div class="input-group">
+                    <label>Phân loại kích thước (sizes):</label>
+                    <div class="size-mode-tabs">
+                        <button type="button" class="size-mode-btn active" data-mode="shoes" onclick="switchSizeMode('shoes')">👟 Size giày (39 - 44)</button>
+                        <button type="button" class="size-mode-btn" data-mode="clothes" onclick="switchSizeMode('clothes')">👕 Size quần áo (S - XXL)</button>
+                        <button type="button" class="size-mode-btn" data-mode="none" onclick="switchSizeMode('none')">⚽ Không có size (Bóng / Balo / Vớ...)</button>
+                    </div>
+
+                    <!-- Nhóm size giày -->
+                    <div class="sizes-checkbox-grid" id="prod-sizes-shoes">
+                        <label class="size-check-label"><input type="checkbox" name="prod-size-shoes" value="39"> 39</label>
+                        <label class="size-check-label"><input type="checkbox" name="prod-size-shoes" value="40"> 40</label>
+                        <label class="size-check-label"><input type="checkbox" name="prod-size-shoes" value="40.5"> 40.5</label>
+                        <label class="size-check-label"><input type="checkbox" name="prod-size-shoes" value="41"> 41</label>
+                        <label class="size-check-label"><input type="checkbox" name="prod-size-shoes" value="42"> 42</label>
+                        <label class="size-check-label"><input type="checkbox" name="prod-size-shoes" value="42.5"> 42.5</label>
+                        <label class="size-check-label"><input type="checkbox" name="prod-size-shoes" value="43"> 43</label>
+                        <label class="size-check-label"><input type="checkbox" name="prod-size-shoes" value="44"> 44</label>
+                    </div>
+
+                    <!-- Nhóm size quần áo -->
+                    <div class="sizes-checkbox-grid" id="prod-sizes-clothes" style="display: none;">
+                        <label class="size-check-label"><input type="checkbox" name="prod-size-clothes" value="S"> S</label>
+                        <label class="size-check-label"><input type="checkbox" name="prod-size-clothes" value="M"> M</label>
+                        <label class="size-check-label"><input type="checkbox" name="prod-size-clothes" value="L"> L</label>
+                        <label class="size-check-label"><input type="checkbox" name="prod-size-clothes" value="XL"> XL</label>
+                        <label class="size-check-label"><input type="checkbox" name="prod-size-clothes" value="XXL"> XXL</label>
+                    </div>
+
+                    <!-- Không áp dụng size -->
+                    <div class="no-size-note" id="prod-sizes-none" style="display: none;">
+                        Sản phẩm này thuộc nhóm phụ kiện không phân size (Trái bóng, Balo, Vớ, Lót giày, Hỗ trợ & phục hồi). Trang chi tiết sẽ ẩn mục chọn size.
+                    </div>
+                </div>
+
+                <div class="input-group">
+                    <label>Mô tả (description):</label>
+                    <textarea id="prod-description" rows="3" placeholder="Nhập mô tả chi tiết sản phẩm..." style="width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; font-family: inherit;"></textarea>
+                </div>
+
+                <div class="input-group">
+                    <label style="display: inline-flex; align-items: center; gap: 8px; cursor: pointer;">
+                        <input type="checkbox" id="prod-is-active" checked style="width: auto;">
+                        <span>Đang kinh doanh (is_active)</span>
+                    </label>
+                </div>
+
+                <div class="modal-actions" style="justify-content: flex-start;">
+                    <button class="btn-save" onclick="saveProduct()">Lưu sản phẩm</button>
+                    <button class="btn-cancel" onclick="closeProductTab()">Hủy</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 3: THỐNG KÊ DOANH THU -->
+        <div id="tab-stats" class="tab-content">
+            <div class="tab-header">
+                <h3>Tổng quan Doanh thu (7 Ngày qua)</h3>
+            </div>
+            <div class="chart-container">
+                <canvas id="revenueChart"></canvas>
+            </div>
+        </div>
+
+        <!-- TAB 4: QUẢN LÝ ĐƠN HÀNG -->
+        <div id="tab-orders" class="tab-content">
+            <div class="tab-header">
+                <h3>Danh sách Đơn hàng</h3>
+            </div>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Mã ĐH</th>
+                        <th>Mã KH (User ID)</th>
+                        <th>Tổng tiền</th>
+                        <th>Ngày đặt</th>
+                        <th>Trạng thái</th>
+                        <th>Hành động</th>
+                    </tr>
+                </thead>
+                <tbody id="orders-table-body">
+                    <!-- Dữ liệu sẽ được render bằng JS -->
+                </tbody>
+            </table>
+        </div>
+
+    </div>
+
+    <!-- MODAL ĐỔI TRẠNG THÁI SẢN PHẨM NHANH -->
+    <div id="product-status-modal" class="modal">
+        <div class="modal-content">
+            <h3>Đổi Trạng thái Sản phẩm</h3>
+            <input type="hidden" id="status-prod-id">
+            <p id="status-prod-name" style="margin-top: 0; font-weight: 600; color: #2c3e50;"></p>
+
+            <div class="input-group">
+                <label>Chọn trạng thái mới:</label>
+                <select id="status-prod-select" style="width: 100%; padding: 10px; border-radius: 4px; border: 1px solid #ccc; font-size: 14px;">
+                    <option value="true">Đang kinh doanh</option>
+                    <option value="false">Ngừng kinh doanh</option>
+                </select>
+            </div>
+
+            <div class="modal-actions">
+                <button class="btn-cancel" onclick="closeProductStatusModal()">Hủy</button>
+                <button class="btn-save" onclick="confirmProductStatusChange()">Cập nhật</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- KHUNG FORM THÊM/SỬA TÀI KHOẢN (MODAL) -->
+    <div id="user-modal" class="modal">
+        <div class="modal-content">
+            <h3 id="user-modal-title">Thêm Tài khoản</h3>
+
+            <input type="hidden" id="user-modal-id">
+
+            <div class="input-group">
+                <label>Email:</label>
+                <input type="email" id="user-modal-email" placeholder="Nhập email">
+            </div>
+            <div class="input-group" id="user-password-group">
+                <label>Mật khẩu (Chỉ nhập khi thêm mới):</label>
+                <input type="password" id="user-modal-password" placeholder="Nhập mật khẩu">
+            </div>
+            <div class="input-group">
+                <label>Vai trò:</label>
+                <select id="user-modal-role" style="width: 100%; padding: 10px; border-radius: 4px; border: 1px solid #ccc;">
+                    <option value="user">Người dùng thường (User)</option>
+                    <option value="admin">Quản trị viên (Admin)</option>
+                </select>
+            </div>
+            <div class="input-group">
+                <label>Trạng thái:</label>
+                <select id="user-modal-status" style="width: 100%; padding: 10px; border-radius: 4px; border: 1px solid #ccc;">
+                    <option value="true">Hoạt động</option>
+                    <option value="false">Khóa</option>
+                </select>
+            </div>
+
+            <div class="modal-actions">
+                <button class="btn-cancel" onclick="closeUserModal()">Hủy</button>
+                <button class="btn-save" onclick="saveUser()">Lưu thông tin</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 1. KIỂM TRA QUYỀN TRUY CẬP
+        const token = localStorage.getItem('ecommerce_token');
+        if (!token) window.location.href = 'index.html';
+
+        fetch('http://127.0.0.1:8000/admin/dashboard', {
+            method: 'GET',
+            headers: { 'Authorization': `Bearer ${token}` }
+        })
+        .then(response => {
+            if (response.status === 403) {
+                alert("Bạn không có quyền truy cập trang này!");
+                window.location.href = 'user.html';
+            } else if (response.status === 401) {
+                logout();
+            }
+        });
+
+        // 2. LOGIC CHUYỂN TAB
+        function switchTab(tabId, element) {
+            document.querySelectorAll('.tab-content').forEach(tab => tab.classList.remove('active'));
+            document.querySelectorAll('.menu-item').forEach(menu => menu.classList.remove('active'));
+
+            document.getElementById(tabId).classList.add('active');
+            element.classList.add('active');
+
+            if (tabId === 'tab-users') loadUsers();
+            if (tabId === 'tab-products') loadProducts();
+            if (tabId === 'tab-orders') loadOrders();
+            if (tabId === 'tab-stats') loadStatistics();
+        }
+
+        // 3. QUẢN LÝ TÀI KHOẢN
+        function loadUsers() {
+            fetch('http://127.0.0.1:8000/admin/users', {
+                method: 'GET',
+                headers: { 'Authorization': `Bearer ${token}` }
+            })
+            .then(response => response.json())
+            .then(data => {
+                const tbody = document.getElementById('users-table-body');
+                tbody.innerHTML = '';
+
+                data.forEach(user => {
+                    const roleStyle = user.role === 'admin' ? 'color: red; font-weight: bold;' : '';
+                    const statusText = user.is_active ? 'Hoạt động' : 'Đã khóa';
+
+                    tbody.innerHTML += `
+                        <tr>
+                            <td>${user.id}</td>
+                            <td>${user.email}</td>
+                            <td><span style="${roleStyle}">${user.role}</span></td>
+                            <td>${statusText}</td>
+                            <td>
+                                <button class="action-btn btn-edit" onclick="openUserModalForEdit(${user.id}, '${user.email}', '${user.role}', ${user.is_active})">Sửa</button>
+                                <button class="action-btn btn-delete" onclick="deleteUser(${user.id})">Xóa</button>
+                            </td>
+                        </tr>
+                    `;
+                });
+            })
+            .catch(error => console.error("Lỗi tải danh sách người dùng:", error));
+        }
+
+        function openUserModalForAdd() {
+            document.getElementById('user-modal-title').innerText = "Thêm Tài khoản mới";
+            document.getElementById('user-modal-id').value = "";
+            document.getElementById('user-modal-email').value = "";
+            document.getElementById('user-modal-email').disabled = false;
+            document.getElementById('user-modal-password').value = "";
+            document.getElementById('user-password-group').style.display = "block";
+            document.getElementById('user-modal-role').value = "user";
+            document.getElementById('user-modal-status').value = "true";
+            document.getElementById('user-modal').classList.add('active');
+        }
+
+        function openUserModalForEdit(id, email, role, isActive) {
+            document.getElementById('user-modal-title').innerText = "Chỉnh sửa Tài khoản";
+            document.getElementById('user-modal-id').value = id;
+            document.getElementById('user-modal-email').value = email;
+            document.getElementById('user-modal-email').disabled = true;
+            document.getElementById('user-password-group').style.display = "none";
+            document.getElementById('user-modal-role').value = role;
+            document.getElementById('user-modal-status').value = isActive ? "true" : "false";
+            document.getElementById('user-modal').classList.add('active');
+        }
+
+        function closeUserModal() {
+            document.getElementById('user-modal').classList.remove('active');
+        }
+
+        function saveUser() {
+            const id = document.getElementById('user-modal-id').value;
+            const email = document.getElementById('user-modal-email').value;
+            const password = document.getElementById('user-modal-password').value;
+            const role = document.getElementById('user-modal-role').value;
+            const isActive = document.getElementById('user-modal-status').value === "true";
+
+            let payload = {};
+            let method = id ? 'PUT' : 'POST';
+            let url = id ? `http://127.0.0.1:8000/admin/users/${id}` : 'http://127.0.0.1:8000/admin/users';
+
+            if (!id) {
+                if (!email || !password) {
+                    alert("Vui lòng điền Email và Mật khẩu!");
+                    return;
+                }
+                const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+                if (!emailRegex.test(email)) {
+                    alert("Email không hợp lệ! Vui lòng nhập đúng định dạng (VD: name@domain.com).");
+                    return;
+                }
+                if (password.length < 8) {
+                    alert("Mật khẩu quá ngắn! Yêu cầu tối thiểu 8 ký tự.");
+                    return;
+                }
+                payload = { email: email, password: password, role: role, is_active: isActive };
+            } else {
+                payload = { role: role, is_active: isActive };
+            }
+
+            fetch(url, {
+                method: method,
+                headers: {
+                    'Authorization': `Bearer ${token}`,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(payload)
+            })
+            .then(async response => {
+                if (response.ok) {
+                    alert("Lưu dữ liệu tài khoản thành công!");
+                    closeUserModal();
+                    loadUsers();
+                } else {
+                    const data = await response.json();
+                    alert(data.detail || "Đã xảy ra lỗi khi lưu!");
+                }
+            });
+        }
+
+        function deleteUser(userId) {
+            if (!confirm("Cảnh báo: Bạn có chắc chắn muốn xóa tài khoản này không?")) return;
+
+            fetch(`http://127.0.0.1:8000/admin/users/${userId}`, {
+                method: 'DELETE',
+                headers: { 'Authorization': `Bearer ${token}` }
+            })
+            .then(async response => {
+                if (response.ok) {
+                    alert("Đã xóa tài khoản!");
+                    loadUsers();
+                } else {
+                    const data = await response.json();
+                    alert(data.detail || "Không thể xóa tài khoản này!");
+                }
+            });
+        }
+
+        // 4. QUẢN LÝ SẢN PHẨM (NHIỀU ẢNH, CHỌN SIZE, LỌC TRẠNG THÁI & TỔNG TỒN KHO TOÀN BỘ)
+        let currentSizeMode = 'shoes';
+        let allProducts = [];
+        let productStatusFilter = 'all';
+
+        function detectSizeModeFromCategory(catText) {
+            const c = (catText || '').toLowerCase();
+            if (c.includes('quần áo') || c.includes('áo') || c.includes('quần') || c.includes('jersey') || c.includes('kit')) {
+                return 'clothes';
+            }
+            if (
+                c.includes('bóng') ||
+                c.includes('balo') ||
+                c.includes('vớ') ||
+                c.includes('tất') ||
+                c.includes('lót giày') ||
+                c.includes('hỗ trợ') ||
+                c.includes('phục hồi') ||
+                c.includes('phụ kiện')
+            ) {
+                return 'none';
+            }
+            return 'shoes';
+        }
+
+        function switchSizeMode(mode) {
+            currentSizeMode = mode;
+            document.querySelectorAll('.size-mode-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.mode === mode);
+            });
+            document.getElementById('prod-sizes-shoes').style.display = mode === 'shoes' ? 'flex' : 'none';
+            document.getElementById('prod-sizes-clothes').style.display = mode === 'clothes' ? 'flex' : 'none';
+            document.getElementById('prod-sizes-none').style.display = mode === 'none' ? 'block' : 'none';
+        }
+
+        document.getElementById('prod-category').addEventListener('input', function () {
+            const detected = detectSizeModeFromCategory(this.value);
+            if (detected !== currentSizeMode) {
+                switchSizeMode(detected);
+                if (detected === 'clothes' && getSelectedSizes().length === 0) {
+                    setSelectedSizes(['S', 'M', 'L', 'XL'], 'clothes');
+                }
+            }
+        });
+
+        function splitImageList(rawVal) {
+            if (!rawVal) return [];
+            const tokens = [];
+            const parts = String(rawVal).split(/[\n,]+/);
+            for (let i = 0; i < parts.length; i++) {
+                const part = parts[i].trim();
+                if (!part) continue;
+                if (part.startsWith('data:image/') && i + 1 < parts.length) {
+                    tokens.push(part + ',' + parts[i + 1].trim());
+                    i++;
+                } else {
+                    tokens.push(part);
+                }
+            }
+            return tokens;
+        }
+
+        function removeImageAt(index) {
+            const urls = splitImageList(document.getElementById('prod-image-url').value);
+            urls.splice(index, 1);
+            const updated = urls.join('\n');
+            document.getElementById('prod-image-url').value = updated;
+            renderImagePreviews(updated);
+        }
+
+        function renderImagePreviews(rawVal) {
+            const listBox = document.getElementById('prod-image-preview-list');
+            if (!listBox) return;
+            const urls = splitImageList(rawVal);
+            listBox.innerHTML = '';
+            urls.forEach((url, idx) => {
+                const wrap = document.createElement('div');
+                wrap.className = 'multi-preview-item';
+
+                const img = document.createElement('img');
+                img.src = url;
+                img.alt = `Ảnh ${idx + 1}`;
+                img.onerror = () => { wrap.style.display = 'none'; };
+
+                const delBtn = document.createElement('button');
+                delBtn.type = 'button';
+                delBtn.className = 'multi-preview-remove';
+                delBtn.textContent = '×';
+                delBtn.title = 'Xóa ảnh này';
+                delBtn.onclick = () => removeImageAt(idx);
+
+                wrap.appendChild(img);
+                wrap.appendChild(delBtn);
+                listBox.appendChild(wrap);
+            });
+        }
+
+        document.getElementById('prod-image-file').addEventListener('change', async function (e) {
+            const files = Array.from(e.target.files || []);
+            if (!files.length) return;
+
+            const existingUrls = splitImageList(document.getElementById('prod-image-url').value);
+            for (const file of files) {
+                if (file.size > 2 * 1024 * 1024) {
+                    alert(`Ảnh "${file.name}" vượt quá 2MB, vui lòng chọn ảnh nhỏ hơn!`);
+                    continue;
+                }
+                const dataUrl = await new Promise((resolve, reject) => {
+                    const reader = new FileReader();
+                    reader.onload = ev => resolve(ev.target.result);
+                    reader.onerror = reject;
+                    reader.readAsDataURL(file);
+                });
+                existingUrls.push(dataUrl);
+            }
+
+            const merged = existingUrls.join('\n');
+            document.getElementById('prod-image-url').value = merged;
+            renderImagePreviews(merged);
+            this.value = "";
+        });
+
+        document.getElementById('prod-image-url').addEventListener('input', function () {
+            renderImagePreviews(this.value);
+        });
+
+        function getSelectedSizes() {
+            if (currentSizeMode === 'none') return ['NONE'];
+            const selector = currentSizeMode === 'clothes'
+                ? 'input[name="prod-size-clothes"]:checked'
+                : 'input[name="prod-size-shoes"]:checked';
+            return Array.from(document.querySelectorAll(selector))
+                .map(cb => cb.value.trim())
+                .filter(Boolean);
+        }
+
+        function setSelectedSizes(rawSizes, forceMode = null) {
+            let list = [];
+            if (Array.isArray(rawSizes)) {
+                list = rawSizes.map(s => String(s).trim()).filter(Boolean);
+            } else if (typeof rawSizes === 'string' && rawSizes.trim()) {
+                list = rawSizes.split(/[\n,;]+/).map(s => s.trim()).filter(Boolean);
+            }
+
+            let mode = forceMode;
+            if (!mode) {
+                if (list.length === 1 && list[0].toUpperCase() === 'NONE') {
+                    mode = 'none';
+                } else if (list.some(s => ['S', 'M', 'L', 'XL', 'XXL'].includes(s.toUpperCase()))) {
+                    mode = 'clothes';
+                } else {
+                    mode = 'shoes';
+                }
+            }
+            switchSizeMode(mode);
+
+            const sizeSet = new Set(list.map(s => s.toLowerCase()));
+            document.querySelectorAll('input[name="prod-size-shoes"]').forEach(cb => {
+                cb.checked = mode === 'shoes' && sizeSet.has(cb.value.trim().toLowerCase());
+            });
+            document.querySelectorAll('input[name="prod-size-clothes"]').forEach(cb => {
+                cb.checked = mode === 'clothes' && sizeSet.has(cb.value.trim().toLowerCase());
+            });
+        }
+
+        function parseActiveStatus(val) {
+            if (typeof val === "boolean") return val;
+            if (typeof val === "number") return val === 1;
+            if (typeof val === "string") return val.toLowerCase() === "true" || val === "1";
+            return Boolean(val);
+        }
+
+        function setProductStatusFilter(filterMode, btnEl) {
+            productStatusFilter = filterMode;
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                btn.classList.toggle('active', btn === btnEl || btn.dataset.filter === filterMode);
+            });
+            renderProductsTable();
+        }
+
+        // Luôn tính tổng tồn kho trên toàn bộ danh sách sản phẩm gốc (allProducts)
+        function updateStockSummary(visibleCount) {
+            let totalStock = 0;
+            let activeStock = 0;
+            let inactiveStock = 0;
+
+            allProducts.forEach(product => {
+                const stockVal = Number(product.stock) || 0;
+                const active = parseActiveStatus(product.is_active);
+                totalStock += stockVal;
+                if (active) {
+                    activeStock += stockVal;
+                } else {
+                    inactiveStock += stockVal;
+                }
+            });
+
+            const formatter = new Intl.NumberFormat('vi-VN');
+            document.getElementById('total-stock-count').textContent = formatter.format(totalStock);
+            document.getElementById('active-stock-count').textContent = formatter.format(activeStock);
+            document.getElementById('inactive-stock-count').textContent = formatter.format(inactiveStock);
+            document.getElementById('visible-products-count').textContent = `${visibleCount}/${allProducts.length}`;
+        }
+
+        function renderProductsTable() {
+            const tbody = document.getElementById('products-table-body');
+            const keyword = (document.getElementById('product-search-input')?.value || '').trim().toLowerCase();
+
+            const filteredProducts = allProducts.filter(product => {
+                const active = parseActiveStatus(product.is_active);
+                if (productStatusFilter === 'active' && !active) return false;
+                if (productStatusFilter === 'inactive' && active) return false;
+
+                if (keyword) {
+                    const codeText = `sp00${product.id}`.toLowerCase();
+                    const nameText = String(product.name || '').toLowerCase();
+                    const catText = String(product.category || '').toLowerCase();
+                    const match = codeText.includes(keyword) || nameText.includes(keyword) || catText.includes(keyword);
+                    if (!match) return false;
+                }
+                return true;
+            });
+
+            updateStockSummary(filteredProducts.length);
+            tbody.innerHTML = '';
+
+            if (filteredProducts.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="7" style="text-align:center; color:#64748b; padding:24px;">
+                            Không có sản phẩm nào phù hợp với bộ lọc hiện tại.
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            filteredProducts.forEach(product => {
+                const active = parseActiveStatus(product.is_active);
+                const formattedPrice = new Intl.NumberFormat('vi-VN', {
+                    style: 'currency',
+                    currency: 'VND'
+                }).format(product.price || 0);
+
+                const statusBadge = active
+                    ? '<span style="color:#27ae60; font-weight:bold;">Đang kinh doanh</span>'
+                    : '<span style="color:#e74c3c; font-weight:bold;">Ngừng kinh doanh</span>';
+
+                const imgList = splitImageList(product.image_url);
+                const firstImg = imgList[0];
+                const thumbHtml = firstImg
+                    ? `<img src="${firstImg}" alt="${product.name}" style="width:42px; height:42px; object-fit:cover; border-radius:4px; margin-right:10px; vertical-align:middle;">`
+                    : '';
+
+                let sizeLabel = '';
+                if (product.sizes) {
+                    const rawS = Array.isArray(product.sizes) ? product.sizes.join(',') : String(product.sizes);
+                    sizeLabel = rawS.trim().toUpperCase() === 'NONE'
+                        ? '<br><small style="color:#64748b;">Không có size</small>'
+                        : `<br><small style="color:#555;">Size: ${rawS}</small>`;
+                }
+
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td>SP00${product.id}</td>
+                    <td>
+                        <div style="display:flex; align-items:center;">
+                            ${thumbHtml}
+                            <div>
+                                <div style="font-weight:600;">${product.name}</div>
+                                ${product.description ? `<small style="color:#666;">${product.description}</small>` : ''}
+                            </div>
+                        </div>
+                    </td>
+                    <td>
+                        ${product.category || '-'}
+                        ${sizeLabel}
+                        ${imgList.length > 1 ? `<br><small style="color:#2980b9;">(${imgList.length} ảnh)</small>` : ''}
+                    </td>
+                    <td>${formattedPrice}</td>
+                    <td>${product.stock ?? 0}</td>
+                    <td>${statusBadge}</td>
+                    <td>
+                        <button class="action-btn btn-status">Đổi Trạng thái</button>
+                        <button class="action-btn btn-edit">Sửa</button>
+                        <button class="action-btn btn-delete" onclick="deleteProduct(${product.id})">Xóa</button>
+                    </td>
+                `;
+                tr.querySelector('.btn-status').addEventListener('click', () => openProductStatusModal(product));
+                tr.querySelector('.btn-edit').addEventListener('click', () => openProductTabForEdit(product));
+                tbody.appendChild(tr);
+            });
+        }
+
+        function openProductTabForAdd() {
+            document.getElementById('product-tab-title').innerText = "Thêm Sản phẩm mới";
+            document.getElementById('prod-id').value = "";
+            document.getElementById('prod-name').value = "";
+            document.getElementById('prod-category').value = "";
+            document.getElementById('prod-price').value = "";
+            document.getElementById('prod-stock').value = "0";
+            document.getElementById('prod-image-url').value = "";
+            document.getElementById('prod-image-file').value = "";
+            document.getElementById('prod-description').value = "";
+            document.getElementById('prod-is-active').checked = true;
+            setSelectedSizes(['40', '40.5', '41', '42', '42.5', '43'], 'shoes');
+            renderImagePreviews("");
+
+            document.getElementById('product-list-view').style.display = "none";
+            document.getElementById('product-form-tab').style.display = "block";
+        }
+
+        function openProductTabForEdit(product) {
+            const active = parseActiveStatus(product.is_active);
+
+            document.getElementById('product-tab-title').innerText = `Chỉnh sửa Sản phẩm (SP00${product.id})`;
+            document.getElementById('prod-id').value = product.id;
+            document.getElementById('prod-name').value = product.name ?? "";
+            document.getElementById('prod-category').value = product.category ?? "";
+            document.getElementById('prod-price').value = product.price ?? "";
+            document.getElementById('prod-stock').value = product.stock ?? 0;
+            document.getElementById('prod-image-url').value = product.image_url ?? "";
+            document.getElementById('prod-image-file').value = "";
+            document.getElementById('prod-description').value = product.description ?? "";
+            document.getElementById('prod-is-active').checked = active;
+
+            const detectedMode = detectSizeModeFromCategory(product.category);
+            if (product.sizes && String(product.sizes).trim()) {
+                setSelectedSizes(product.sizes);
+            } else if (detectedMode === 'none') {
+                setSelectedSizes(['NONE'], 'none');
+            } else if (detectedMode === 'clothes') {
+                setSelectedSizes(['S', 'M', 'L', 'XL'], 'clothes');
+            } else {
+                setSelectedSizes(['40', '40.5', '41', '42', '42.5', '43'], 'shoes');
+            }
+
+            renderImagePreviews(product.image_url ?? "");
+
+            document.getElementById('product-list-view').style.display = "none";
+            document.getElementById('product-form-tab').style.display = "block";
+        }
+
+        function closeProductTab() {
+            document.getElementById('product-form-tab').style.display = "none";
+            document.getElementById('product-list-view').style.display = "block";
+        }
+
+        function openProductStatusModal(product) {
+            const currentActive = parseActiveStatus(product.is_active);
+            document.getElementById('status-prod-id').value = product.id;
+            document.getElementById('status-prod-name').textContent = `Sản phẩm: SP00${product.id} - ${product.name}`;
+            document.getElementById('status-prod-select').value = currentActive ? "true" : "false";
+            document.getElementById('product-status-modal').classList.add('active');
+        }
+
+        function closeProductStatusModal() {
+            document.getElementById('product-status-modal').classList.remove('active');
+        }
+
+        async function confirmProductStatusChange() {
+            const productId = document.getElementById('status-prod-id').value;
+            const nextActive = document.getElementById('status-prod-select').value === "true";
+
+            if (!productId) return;
+
+            try {
+                const response = await fetch(`http://127.0.0.1:8001/products/${productId}`, {
+                    method: 'PUT',
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ is_active: nextActive })
+                });
+
+                if (!response.ok) {
+                    const err = await response.json().catch(() => ({}));
+                    alert(err.detail || "Không thể cập nhật trạng thái sản phẩm!");
+                    return;
+                }
+
+                alert("Đã cập nhật trạng thái sản phẩm!");
+                closeProductStatusModal();
+                await loadProducts();
+            } catch (error) {
+                alert("Không thể kết nối tới Product Service (port 8001)!");
+            }
+        }
+
+        async function loadProducts() {
+            closeProductTab();
+            try {
+                const response = await fetch('http://127.0.0.1:8001/products', {
+                    method: 'GET',
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                const data = await response.json();
+                allProducts = Array.isArray(data) ? data : [];
+                renderProductsTable();
+            } catch (error) {
+                console.error("Lỗi tải sản phẩm:", error);
+            }
+        }
+
+        function saveProduct() {
+            const id = document.getElementById('prod-id').value;
+            const name = document.getElementById('prod-name').value.trim();
+            const priceRaw = document.getElementById('prod-price').value;
+            const stockRaw = document.getElementById('prod-stock').value;
+            const isActiveChecked = document.getElementById('prod-is-active').checked;
+
+            if (!name || priceRaw === "") {
+                alert("Vui lòng nhập Tên sản phẩm và Giá bán!");
+                return;
+            }
+
+            const selectedSizesArr = getSelectedSizes();
+            const payload = {
+                name: name,
+                description: document.getElementById('prod-description').value.trim() || null,
+                price: parseFloat(priceRaw),
+                stock: stockRaw === "" ? 0 : parseInt(stockRaw, 10),
+                category: document.getElementById('prod-category').value.trim() || null,
+                image_url: document.getElementById('prod-image-url').value.trim() || null,
+                sizes: selectedSizesArr.length ? selectedSizesArr.join(',') : "",
+                is_active: isActiveChecked
+            };
+
+            const method = id ? 'PUT' : 'POST';
+            const url = id
+                ? `http://127.0.0.1:8001/products/${id}`
+                : 'http://127.0.0.1:8001/products';
+
+            fetch(url, {
+                method: method,
+                headers: {
+                    'Authorization': `Bearer ${token}`,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(payload)
+            })
+            .then(async response => {
+                if (!response.ok) {
+                    const err = await response.json().catch(() => ({}));
+                    alert(err.detail || "Đã xảy ra lỗi khi lưu sản phẩm!");
+                    return;
+                }
+                alert("Lưu sản phẩm thành công!");
+                await loadProducts();
+            })
+            .catch(() => alert("Không thể kết nối tới Product Service (port 8001)!"));
+        }
+
+        function deleteProduct(productId) {
+            if (!confirm("Bạn có chắc chắn muốn xóa sản phẩm này không?")) return;
+
+            fetch(`http://127.0.0.1:8001/products/${productId}`, {
+                method: 'DELETE',
+                headers: { 'Authorization': `Bearer ${token}` }
+            })
+            .then(response => {
+                if (response.ok) {
+                    alert("Xóa thành công!");
+                    loadProducts();
+                } else {
+                    alert("Lỗi khi xóa sản phẩm!");
+                }
+            });
+        }
+
+        // 5. QUẢN LÝ ĐƠN HÀNG
+        function loadOrders() {
+            fetch('http://127.0.0.1:8000/admin/orders', {
+                method: 'GET',
+                headers: { 'Authorization': `Bearer ${token}` }
+            })
+            .then(response => response.json())
+            .then(data => {
+                const tbody = document.getElementById('orders-table-body');
+                tbody.innerHTML = '';
+
+                data.forEach(order => {
+                    const formattedPrice = new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(order.total_amount);
+                    const dateObj = new Date(order.created_date);
+                    const formattedDate = dateObj.toLocaleDateString('vi-VN') + " " + dateObj.toLocaleTimeString('vi-VN');
+
+                    let statusColor = "black";
+                    if(order.status === "Đang giao") statusColor = "#3498db";
+                    if(order.status === "Hoàn thành") statusColor = "#27ae60";
+                    if(order.status === "Đã hủy") statusColor = "#e74c3c";
+
+                    tbody.innerHTML += `
+                        <tr>
+                            <td>DH00${order.id}</td>
+                            <td>${order.user_id}</td>
+                            <td>${formattedPrice}</td>
+                            <td>${formattedDate}</td>
+                            <td><strong style="color: ${statusColor}">${order.status}</strong></td>
+                            <td>
+                                <button class="action-btn btn-edit" style="background:#f39c12" onclick="changeOrderStatus(${order.id}, '${order.status}')">Đổi Trạng thái</button>
+                            </td>
+                        </tr>
+                    `;
+                });
+            })
+            .catch(error => console.error("Lỗi tải đơn hàng:", error));
+        }
+
+        function changeOrderStatus(orderId, currentStatus) {
+            const newStatus = prompt("Nhập trạng thái mới (Chờ xác nhận / Đang giao / Hoàn thành / Đã hủy):", currentStatus);
+
+            if (!newStatus || newStatus === currentStatus) return;
+
+            fetch(`http://127.0.0.1:8000/admin/orders/${orderId}/status`, {
+                method: 'PUT',
+                headers: {
+                    'Authorization': `Bearer ${token}`,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ status: newStatus })
+            })
+            .then(response => {
+                if (response.ok) {
+                    alert("Đã cập nhật trạng thái đơn hàng!");
+                    loadOrders();
+                } else {
+                    alert("Lỗi khi cập nhật trạng thái!");
+                }
+            });
+        }
+
+        // 6. BIỂU ĐỒ CHART.JS
+        let revenueChartInstance = null;
+
+        function loadStatistics() {
+            const ctx = document.getElementById('revenueChart').getContext('2d');
+
+            if (revenueChartInstance) {
+                revenueChartInstance.destroy();
+            }
+
+            const labels_data = ['Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7', 'CN'];
+            const revenue_data = [1200000, 1900000, 3000000, 5000000, 2000000, 3000000, 4500000];
+
+            revenueChartInstance = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels_data,
+                    datasets: [{
+                        label: 'Doanh thu (VNĐ)',
+                        data: revenue_data,
+                        backgroundColor: 'rgba(52, 152, 219, 0.6)',
+                        borderColor: 'rgba(41, 128, 185, 1)',
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    scales: {
+                        y: { beginAtZero: true }
+                    }
+                }
+            });
+        }
+
+        // 7. ĐĂNG XUẤT
+        function logout() {
+            localStorage.removeItem('ecommerce_token');
+            localStorage.removeItem('user_email');
+            localStorage.removeItem('pending_cart_product');
+            localStorage.removeItem('redirect_after_login');
+            window.location.href = 'shop.html';
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,1607 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trang Chủ Mua Hàng - FUTSAL SHOP</title>
+    <style>
+        :root {
+            --primary: #d9232e;
+            --primary-dark: #b31922;
+            --dark: #1e242b;
+            --gray: #666;
+            --light-bg: #f5f6f8;
+            --border: #e5e7eb;
+        }
+
+        * { box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, sans-serif;
+            margin: 0;
+            background: var(--light-bg);
+            color: #222;
+        }
+        a { text-decoration: none; color: inherit; }
+
+        /* TOP HEADER */
+        .top-header {
+            background: #fff;
+            border-bottom: 1px solid var(--border);
+            padding: 12px 40px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 24px;
+            position: sticky;
+            top: 0;
+            z-index: 200;
+        }
+        .brand-logo {
+            display: flex;
+            flex-direction: column;
+            line-height: 1.1;
+            cursor: pointer;
+        }
+        .brand-logo .main-title {
+            font-size: 22px;
+            font-weight: 900;
+            font-style: italic;
+            color: var(--primary);
+            letter-spacing: 0.5px;
+        }
+        .brand-logo .sub-title {
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 2px;
+            color: #333;
+            text-align: center;
+        }
+
+        .search-box {
+            flex: 1;
+            max-width: 640px;
+            position: relative;
+        }
+        .search-box input {
+            width: 100%;
+            padding: 10px 42px 10px 16px;
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+            font-size: 14px;
+            outline: none;
+        }
+        .search-box input:focus { border-color: var(--primary); }
+        .search-box span {
+            position: absolute;
+            right: 14px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #777;
+            pointer-events: none;
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 18px;
+            font-size: 14px;
+            font-weight: 600;
+        }
+        .icon-btn {
+            background: none;
+            border: none;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 14px;
+            font-weight: 600;
+            color: #222;
+            position: relative;
+            padding: 6px 8px;
+        }
+        .cart-badge {
+            background: var(--primary);
+            color: #fff;
+            font-size: 11px;
+            font-weight: 700;
+            padding: 2px 6px;
+            border-radius: 999px;
+            margin-left: 2px;
+        }
+
+        /* Dropdown Tài khoản */
+        .account-dropdown { position: relative; display: inline-block; }
+        .dropdown-content {
+            display: none;
+            position: absolute;
+            right: 0;
+            background-color: white;
+            min-width: 170px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.12);
+            z-index: 300;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            top: 100%;
+            padding: 6px 0;
+        }
+        .dropdown-content a {
+            color: #222;
+            padding: 10px 16px;
+            text-decoration: none;
+            display: block;
+            font-size: 14px;
+            font-weight: 500;
+        }
+        .dropdown-content a:hover { background-color: #fef2f2; color: var(--primary); }
+        .account-dropdown:hover .dropdown-content { display: block; }
+
+        /* NAV & DROPDOWN */
+        .main-nav {
+            background: #fff;
+            border-bottom: 1px solid var(--border);
+            padding: 0 40px;
+            display: flex;
+            align-items: center;
+            gap: 22px;
+            flex-wrap: wrap;
+            position: relative;
+            z-index: 150;
+        }
+        .nav-item {
+            position: relative;
+            padding: 14px 2px;
+            font-size: 13px;
+            font-weight: 700;
+            text-transform: uppercase;
+            color: #222;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+        .nav-item:hover, .nav-item.active { color: var(--primary); }
+        .nav-item.hot { color: var(--primary); }
+
+        .dropdown-menu {
+            display: none;
+            position: absolute;
+            top: 100%;
+            left: 0;
+            min-width: 220px;
+            background: #fff;
+            border: 1px solid var(--border);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.12);
+            padding: 8px 0;
+            z-index: 300;
+        }
+        .nav-item:hover .dropdown-menu { display: block; }
+        .dropdown-menu a {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 18px;
+            font-size: 13px;
+            font-weight: 600;
+            color: #222;
+            text-transform: uppercase;
+        }
+        .dropdown-menu a:hover {
+            background: #fef2f2;
+            color: var(--primary);
+        }
+
+        /* HERO BANNER */
+        .hero-section {
+            position: relative;
+            max-width: 1440px;
+            margin: 0 auto;
+            overflow: hidden;
+            background: linear-gradient(110deg, #f6f4ef 0%, #e7b574 55%, #d69a52 100%);
+            min-height: 360px;
+            display: flex;
+            align-items: center;
+            padding: 40px 70px;
+        }
+        .hero-content { max-width: 540px; z-index: 2; }
+        .hero-brands {
+            font-weight: 800;
+            letter-spacing: 2px;
+            font-size: 13px;
+            color: #333;
+            margin-bottom: 10px;
+        }
+        .hero-title-sub {
+            font-size: 26px;
+            font-weight: 800;
+            margin: 0;
+            color: #111;
+        }
+        .hero-title-main {
+            font-size: 48px;
+            font-weight: 900;
+            margin: 4px 0 22px;
+            line-height: 1.05;
+            color: #111;
+            text-transform: uppercase;
+        }
+        .btn-hero {
+            display: inline-block;
+            border: 2px solid #111;
+            background: rgba(255,255,255,0.85);
+            color: #111;
+            padding: 10px 24px;
+            font-weight: 800;
+            font-size: 13px;
+            letter-spacing: 1px;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .btn-hero:hover {
+            background: #111;
+            color: #fff;
+        }
+        .hero-visual {
+            margin-left: auto;
+            display: flex;
+            gap: 16px;
+            flex-wrap: wrap;
+            max-width: 520px;
+            justify-content: center;
+        }
+        .shoe-pill {
+            background: rgba(255,255,255,0.92);
+            padding: 14px 20px;
+            border-radius: 12px;
+            font-weight: 800;
+            font-size: 14px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.08);
+            transform: rotate(-6deg);
+        }
+        .shoe-pill:nth-child(even) { transform: rotate(5deg); }
+        .slider-arrow {
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            background: rgba(255,255,255,0.75);
+            border: none;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            font-size: 20px;
+            cursor: pointer;
+            z-index: 5;
+        }
+        .slider-arrow.prev { left: 16px; }
+        .slider-arrow.next { right: 16px; }
+
+        /* MAIN SHOP CONTAINER */
+        .shop-container {
+            max-width: 1280px;
+            margin: 32px auto 48px;
+            padding: 0 24px;
+        }
+        .section-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+        .section-bar h2 {
+            margin: 0;
+            font-size: 24px;
+            color: var(--dark);
+        }
+        .filter-pills {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .pill-btn {
+            padding: 7px 14px;
+            border-radius: 999px;
+            border: 1px solid #d1d5db;
+            background: #fff;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .pill-btn.active, .pill-btn:hover {
+            background: var(--primary);
+            color: #fff;
+            border-color: var(--primary);
+        }
+
+        /* PRODUCT & NEWS GRID */
+        .product-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 20px;
+        }
+        .product-card {
+            background: #fff;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .product-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 22px rgba(0,0,0,0.08);
+        }
+        .news-card { cursor: pointer; }
+        .product-img-wrap {
+            height: 190px;
+            background: #f9fafb;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            position: relative;
+        }
+        .product-img-wrap img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        .product-cat-tag {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            background: rgba(30,36,43,0.82);
+            color: #fff;
+            font-size: 11px;
+            font-weight: 700;
+            padding: 3px 9px;
+            border-radius: 4px;
+        }
+        .product-body {
+            padding: 14px 16px;
+            display: flex;
+            flex-direction: column;
+            flex: 1;
+        }
+        .product-name {
+            font-size: 16px;
+            font-weight: 700;
+            margin: 0 0 6px;
+            color: #111;
+        }
+        .product-name a:hover {
+            color: var(--primary);
+        }
+        .product-desc {
+            font-size: 13px;
+            color: var(--gray);
+            margin: 0 0 12px;
+            display: -webkit-box;
+            -webkit-line-clamp: 3;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+            min-height: 48px;
+        }
+        .product-meta {
+            margin-top: auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+        .product-price {
+            font-size: 17px;
+            font-weight: 800;
+            color: var(--primary);
+        }
+        .product-stock {
+            font-size: 12px;
+            color: #4b5563;
+        }
+        .btn-add-cart {
+            width: 100%;
+            padding: 10px;
+            background: var(--dark);
+            color: #fff;
+            border: none;
+            border-radius: 6px;
+            font-weight: 700;
+            font-size: 13px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .btn-add-cart:hover:not(:disabled) { background: var(--primary); }
+        .btn-add-cart:disabled {
+            background: #9ca3af;
+            cursor: not-allowed;
+        }
+        .read-more-link {
+            margin-top: auto;
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--primary);
+        }
+
+        /* MODAL CHỌN SIZE BẮT BUỘC KHI THÊM GIỎ HÀNG */
+        .size-picker-modal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.55);
+            z-index: 650;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        .size-picker-modal.open { display: flex; }
+        .size-picker-box {
+            background: #fff;
+            width: 100%;
+            max-width: 440px;
+            border-radius: 10px;
+            padding: 22px 24px;
+            box-shadow: 0 16px 40px rgba(0,0,0,0.25);
+        }
+        .size-picker-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 12px;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 12px;
+            margin-bottom: 14px;
+        }
+        .size-picker-header h3 {
+            margin: 0 0 4px;
+            font-size: 17px;
+            color: var(--dark);
+        }
+        .size-picker-options {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin: 14px 0 10px;
+        }
+        .picker-size-btn {
+            min-width: 50px;
+            height: 38px;
+            padding: 0 12px;
+            border: 1px solid #d1d5db;
+            background: #fff;
+            color: #111;
+            font-weight: 700;
+            font-size: 13.5px;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: 0.15s;
+        }
+        .picker-size-btn:hover:not(:disabled) {
+            border-color: var(--primary);
+            color: var(--primary);
+        }
+        .picker-size-btn.selected {
+            border: 2px solid var(--primary);
+            background: #fff5f5;
+            color: var(--primary);
+        }
+        .picker-size-btn:disabled {
+            background: #e5e7eb;
+            color: #9ca3af;
+            border-color: #d1d5db;
+            text-decoration: line-through;
+            cursor: not-allowed;
+        }
+        .size-picker-error {
+            color: var(--primary);
+            font-size: 12.5px;
+            font-weight: 600;
+            min-height: 18px;
+            margin-bottom: 12px;
+        }
+        .size-picker-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+        }
+        .btn-picker-cancel {
+            padding: 10px 16px;
+            border: 1px solid #d1d5db;
+            background: #fff;
+            color: #374151;
+            border-radius: 6px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .btn-picker-confirm {
+            padding: 10px 18px;
+            border: none;
+            background: var(--primary);
+            color: #fff;
+            border-radius: 6px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .btn-picker-confirm:hover {
+            background: var(--primary-dark);
+        }
+
+        /* NEWS DETAIL MODAL */
+        .news-modal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.55);
+            z-index: 600;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        .news-modal.open { display: flex; }
+        .news-modal-box {
+            background: #fff;
+            max-width: 760px;
+            width: 100%;
+            max-height: 88vh;
+            border-radius: 10px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 15px 40px rgba(0,0,0,0.25);
+        }
+        .news-modal-header {
+            padding: 16px 22px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+        }
+        .news-modal-header h3 {
+            margin: 0;
+            font-size: 18px;
+            color: var(--dark);
+        }
+        .news-modal-body {
+            padding: 20px 24px;
+            overflow-y: auto;
+            line-height: 1.65;
+            font-size: 14.5px;
+            color: #333;
+        }
+        .news-modal-body img {
+            width: 100%;
+            max-height: 300px;
+            object-fit: cover;
+            border-radius: 8px;
+            margin-bottom: 16px;
+        }
+        .news-modal-body h4 {
+            margin: 18px 0 8px;
+            color: var(--dark);
+            font-size: 16px;
+        }
+        .news-modal-body ul {
+            padding-left: 20px;
+            margin: 8px 0;
+        }
+
+        /* CART DRAWER */
+        .cart-backdrop {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.45);
+            z-index: 400;
+        }
+        .cart-backdrop.open { display: block; }
+        .cart-drawer {
+            position: fixed;
+            top: 0;
+            right: -420px;
+            width: 100%;
+            max-width: 400px;
+            height: 100%;
+            background: #fff;
+            z-index: 500;
+            display: flex;
+            flex-direction: column;
+            transition: right 0.25s ease;
+            box-shadow: -8px 0 24px rgba(0,0,0,0.15);
+        }
+        .cart-drawer.open { right: 0; }
+        .cart-header {
+            padding: 18px 20px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .cart-header h3 { margin: 0; font-size: 18px; }
+        .cart-items {
+            flex: 1;
+            overflow-y: auto;
+            padding: 16px 20px;
+        }
+        .cart-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            padding-bottom: 12px;
+            margin-bottom: 12px;
+            border-bottom: 1px solid #f0f0f0;
+        }
+        .cart-item-meta {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-top: 6px;
+            flex-wrap: wrap;
+        }
+        .cart-size-select {
+            padding: 3px 8px;
+            border: 1px solid #d1d5db;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 600;
+            background: #fff;
+            color: #222;
+            cursor: pointer;
+        }
+        .cart-size-select:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+        .qty-controls {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .qty-controls button {
+            width: 24px;
+            height: 24px;
+            border: 1px solid #ccc;
+            background: #fff;
+            cursor: pointer;
+            font-weight: 700;
+        }
+        .cart-footer {
+            padding: 18px 20px;
+            border-top: 1px solid var(--border);
+            background: #fafafa;
+        }
+        .btn-checkout {
+            width: 100%;
+            padding: 12px;
+            background: var(--primary);
+            color: #fff;
+            border: none;
+            border-radius: 6px;
+            font-size: 15px;
+            font-weight: 700;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+        .btn-checkout:hover { background: var(--primary-dark); }
+
+        /* FOOTER */
+        .site-footer {
+            background: var(--dark);
+            color: #d1d5db;
+            padding: 36px 40px;
+            font-size: 13.5px;
+            line-height: 1.7;
+        }
+        .footer-inner {
+            max-width: 1280px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 24px;
+        }
+        .site-footer h4 {
+            color: #fff;
+            margin: 0 0 10px;
+            font-size: 15px;
+            text-transform: uppercase;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- HEADER -->
+    <header class="top-header">
+        <div class="brand-logo" onclick="resetFilters()">
+            <span class="main-title">FUTSAL SHOP</span>
+            <span class="sub-title">- SPORT STORE -</span>
+        </div>
+
+        <div class="search-box">
+            <input type="text" id="search-input" placeholder="Bạn đang tìm kiếm giày cỏ nhân tạo, futsal, phụ kiện..." oninput="applyFilters()">
+            <span>🔍</span>
+        </div>
+
+        <div class="header-actions" id="shop-auth-actions">
+            <a href="index.html" id="account-link" class="icon-btn">🔑 Đăng nhập / Đăng ký</a>
+            <button class="icon-btn" onclick="toggleCart(true)">
+                🛍️ Giỏ hàng <span class="cart-badge" id="cart-count">0</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- NAVIGATION MENU -->
+    <nav class="main-nav">
+        <a href="#" class="nav-item active" onclick="resetFilters(event)">Trang chủ</a>
+        <a href="#products-section" class="nav-item" onclick="filterByCategory('all')">Tất cả sản phẩm</a>
+
+        <div class="nav-item">
+            Giày sân cỏ nhân tạo ▾
+            <div class="dropdown-menu">
+                <a href="#products-section" onclick="filterByCategory('Nike')">Nike</a>
+                <a href="#products-section" onclick="filterByCategory('Adidas')">Adidas</a>
+                <a href="#products-section" onclick="filterByCategory('Puma')">Puma</a>
+                <a href="#products-section" onclick="filterByCategory('Mizuno')">Mizuno</a>
+                <a href="#products-section" onclick="filterByCategory('Kamito')">Kamito</a>
+                <a href="#products-section" onclick="filterByCategory('Zocker')">Zocker</a>
+            </div>
+        </div>
+
+        <div class="nav-item">
+            Giày Futsal ▾
+            <div class="dropdown-menu">
+                <a href="#products-section" onclick="filterByCategory('Futsal')">Futsal</a>
+                <a href="#products-section" onclick="filterByCategory('Joma')">Joma</a>
+                <a href="#products-section" onclick="filterByCategory('Asics')">Asics</a>
+                <a href="#products-section" onclick="filterByCategory('Senda')">Senda</a>
+            </div>
+        </div>
+
+        <div class="nav-item hot">
+            Hot Sales ▾
+            <div class="dropdown-menu">
+                <a href="#products-section" onclick="filterByCategory('Sale')">Black Fri-Deal 2026</a>
+                <a href="#products-section" onclick="filterByCategory('Cỏ nhân tạo')">Hot Sales - Giày cỏ nhân tạo</a>
+                <a href="#products-section" onclick="filterByCategory('Futsal')">Hot Sales - Giày Futsal</a>
+            </div>
+        </div>
+
+        <div class="nav-item">
+            Phụ kiện ▾
+            <div class="dropdown-menu">
+                <a href="#products-section" onclick="filterByCategory('Quần áo')">Quần áo bóng đá</a>
+                <a href="#products-section" onclick="filterByCategory('Bóng')">Trái bóng</a>
+                <a href="#products-section" onclick="filterByCategory('Vớ')">Balo - Vớ - Lót giày</a>
+                <a href="#products-section" onclick="filterByCategory('Phụ kiện')">Hỗ trợ và phục hồi</a>
+            </div>
+        </div>
+
+        <a href="#news-section" class="nav-item">Tin tức giày</a>
+        <a href="#customers-section" class="nav-item">Khách hàng</a>
+        <a href="#footer-section" class="nav-item">Cửa hàng</a>
+        <a href="#footer-section" class="nav-item">Liên hệ</a>
+    </nav>
+
+    <!-- HERO BANNER -->
+    <section class="hero-section" id="hero-banner">
+        <button class="slider-arrow prev" onclick="changeSlide(-1)">‹</button>
+        <div class="hero-content">
+            <div class="hero-brands" id="hero-brands">NIKE · ADIDAS · MIZUNO · ASICS · JOMA · KAMITO · ZOCKER</div>
+            <p class="hero-title-sub" id="hero-sub">GIÀY ĐÁ BÓNG</p>
+            <h1 class="hero-title-main" id="hero-main">SÂN CỎ NHÂN TẠO</h1>
+            <a href="#products-section" class="btn-hero">MUA NGAY ▸</a>
+        </div>
+        <div class="hero-visual">
+            <div class="shoe-pill">TF - Sân cỏ nhân tạo</div>
+            <div class="shoe-pill">IC - Giày Futsal</div>
+            <div class="shoe-pill">Chính hãng 100%</div>
+        </div>
+        <button class="slider-arrow next" onclick="changeSlide(1)">›</button>
+    </section>
+
+    <!-- PRODUCTS SECTION -->
+    <main class="shop-container" id="products-section">
+        <div class="section-bar">
+            <h2 id="catalog-heading">Sản phẩm đang kinh doanh</h2>
+            <div class="filter-pills" id="category-pills">
+                <button class="pill-btn active" data-cat="all" onclick="filterByCategory('all', this)">Tất cả</button>
+            </div>
+        </div>
+
+        <div class="product-grid" id="product-grid">
+            <p>Đang tải sản phẩm từ hệ thống...</p>
+        </div>
+    </main>
+
+    <!-- NEWS SECTION -->
+    <section class="shop-container" id="news-section" style="margin-top: 0;">
+        <div class="section-bar">
+            <h2>Tin tức giày</h2>
+        </div>
+        <div class="product-grid" id="news-grid"></div>
+    </section>
+
+    <!-- KHÁCH HÀNG SECTION -->
+    <section class="shop-container" id="customers-section" style="margin-top: 0;">
+        <div class="section-bar">
+            <h2>Khách hàng của ThanhHung Futsal</h2>
+        </div>
+
+        <div style="background:#fff; border:1px solid var(--border); border-radius:10px; padding:24px; line-height:1.7;">
+            <p style="margin-top:0;">
+                Được ra đời từ năm 2013 với mong muốn đem lại cho các bạn đam mê túc cầu giáo những đôi giày bóng đá chính hãng <strong>“CHẤT NHẤT”</strong> với giá cả <strong>“TỐT NHẤT”</strong> thị trường, từ những thương hiệu hàng đầu thế giới như <strong>NIKE, ADIDAS, PUMA, MIZUNO, ASICS, DESPORTE, JOMA, ATHLETA, X-MUNICH, GRAND SPORT, KAMITO</strong> v.v…
+            </p>
+            <p>
+                Mang đến dòng giày chuyên dành cho mặt sân bóng đá trong nhà <strong>FUTSAL</strong> và sân cỏ nhân tạo <strong>5–7 người</strong>, mua trực tiếp từ công ty và các kênh uy tín của NIKE, ADIDAS v.v… Shop phục vụ cả người tiêu dùng Việt Nam lẫn bạn bè quốc tế và hiện là nhà tài trợ cho <strong>CLB VIC Friendship Futsal</strong> của Australia.
+            </p>
+
+            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:20px; margin:20px 0;">
+                <div style="background:#f9fafb; border:1px solid var(--border); border-radius:8px; padding:16px;">
+                    <h3 style="margin:0 0 10px; font-size:16px; color:var(--primary);">Quyền lợi & Hỗ trợ</h3>
+                    <ul style="margin:0; padding-left:18px;">
+                        <li>Hỗ trợ trả góp không lãi suất với thủ tục đơn giản.</li>
+                        <li>Bảo hành 3 tháng cho giày đá banh mua tại shop.</li>
+                        <li>Tặng kèm 1 đôi tất dệt kim và 1 ba lô Thanh Hung Futsal.</li>
+                        <li>Hoạt động 09h00 – 21h00 tất cả các ngày (cả 7 ngày/tuần).</li>
+                        <li>Hotline/Zalo: <strong>0901 710 780</strong> hoặc nhắn tin fanpage.</li>
+                    </ul>
+                </div>
+
+                <div style="background:#f9fafb; border:1px solid var(--border); border-radius:8px; padding:16px;">
+                    <h3 style="margin:0 0 10px; font-size:16px; color:var(--primary);">Hệ thống cửa hàng tại TP. HCM</h3>
+                    <p style="margin:0 0 10px;">
+                        <strong>Store I:</strong> 27 ĐƯỜNG D52, P. 12, Q. TÂN BÌNH, TP. HCM<br>
+                        ĐT: 0901 710 780 - 028 38429720<br>
+                        <small style="color:#666;">Ngay sau cây xăng ngã 4 Hoàng Hoa Thám – Cộng Hòa, đối diện cổng Doanh trại quân đội 367.</small>
+                    </p>
+                    <p style="margin:0;">
+                        <strong>Store II:</strong> 32A THẠCH THỊ THANH, P. TÂN ĐỊNH, Q. 1, TP. HCM<br>
+                        ĐT: 0901 710 730
+                    </p>
+                </div>
+            </div>
+
+            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:16px; margin-top:16px;">
+                <img src="https://file.hstatic.net/200000278317/file/customer_bec20db7fa9e46758dc06905c16f990e.jpg"
+                     alt="Khách hàng ThanhHung Futsal"
+                     style="width:100%; height:260px; object-fit:cover; border-radius:8px; border:1px solid var(--border);">
+                <img src="https://file.hstatic.net/200000278317/file/cus-21_33d3baeaf00c4c019861397bc880e718.jpg"
+                     alt="Cộng đồng khách hàng ThanhHung Futsal"
+                     style="width:100%; height:260px; object-fit:cover; border-radius:8px; border:1px solid var(--border);">
+            </div>
+        </div>
+    </section>
+
+    <!-- MODAL BẮT BUỘC CHỌN SIZE KHI THÊM GIỎ HÀNG -->
+    <div class="size-picker-modal" id="size-picker-modal" onclick="if(event.target===this) closeSizePickerModal()">
+        <div class="size-picker-box">
+            <div class="size-picker-header">
+                <div>
+                    <h3 id="size-picker-title">Chọn kích thước</h3>
+                    <div id="size-picker-price" style="color:var(--primary); font-weight:800; font-size:15px;">0 ₫</div>
+                </div>
+                <button class="icon-btn" onclick="closeSizePickerModal()">✕</button>
+            </div>
+
+            <div style="font-size:13.5px; font-weight:600; color:#374151;">Vui lòng chọn size (*):</div>
+            <div class="size-picker-options" id="size-picker-options"></div>
+            <div class="size-picker-error" id="size-picker-error"></div>
+
+            <div class="size-picker-actions">
+                <button type="button" class="btn-picker-cancel" onclick="closeSizePickerModal()">Hủy</button>
+                <button type="button" class="btn-picker-confirm" onclick="confirmSizePicker()">Xác nhận thêm</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- NEWS DETAIL MODAL -->
+    <div class="news-modal" id="news-modal" onclick="if(event.target === this) closeNewsModal()">
+        <div class="news-modal-box">
+            <div class="news-modal-header">
+                <h3 id="news-modal-title">Chi tiết bài viết</h3>
+                <button class="icon-btn" onclick="closeNewsModal()">✕</button>
+            </div>
+            <div class="news-modal-body" id="news-modal-body"></div>
+        </div>
+    </div>
+
+    <!-- CART DRAWER -->
+    <div class="cart-backdrop" id="cart-backdrop" onclick="toggleCart(false)"></div>
+    <aside class="cart-drawer" id="cart-drawer">
+        <div class="cart-header">
+            <h3>Giỏ hàng của bạn</h3>
+            <button class="icon-btn" onclick="toggleCart(false)">✕</button>
+        </div>
+        <div class="cart-items" id="cart-items"></div>
+        <div class="cart-footer">
+            <div style="display:flex; justify-content:space-between; font-weight:800; font-size:16px;">
+                <span>Tổng cộng:</span>
+                <span id="cart-total" style="color:var(--primary);">0 ₫</span>
+            </div>
+            <button class="btn-checkout" onclick="checkoutCart()">Đặt hàng</button>
+        </div>
+    </aside>
+
+    <!-- FOOTER -->
+    <footer class="site-footer" id="footer-section">
+        <div class="footer-inner">
+            <div>
+                <h4>Hệ thống cửa hàng</h4>
+                <div>#1: 27 Đường D52, P.12, Q. Tân Bình, TP. HCM</div>
+                <div>#2: 32A Thạch Thị Thanh, P. Tân Định, Q.1, TP. HCM</div>
+                <div>#3: 48 Phạm Văn Bạch, P.15, Q. Tân Bình, TP. HCM</div>
+            </div>
+            <div>
+                <h4>Chính sách & Hỗ trợ</h4>
+                <div>Tặng kèm balo mini đựng giày, tất đá bóng hoặc áo mưa</div>
+                <div>Hỗ trợ giao hàng tận nơi & freeship toàn quốc</div>
+                <div>Hotline: 0901710780 (09h00 - 21h00 hàng ngày)</div>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        const PRODUCT_API = 'http://127.0.0.1:8001/products';
+        const SHOE_SIZES = ['39', '40', '40.5', '41', '42', '42.5', '43', '44'];
+        const CLOTHING_SIZES = ['S', 'M', 'L', 'XL', 'XXL'];
+
+        let allProducts = [];
+        let activeCategory = 'all';
+        let cart = JSON.parse(localStorage.getItem('shop_cart') || '[]');
+        let pendingSizeProduct = null;
+        let selectedPickerSize = '';
+
+        const slides = [
+            {
+                brands: 'NIKE · ADIDAS · MIZUNO · ASICS · JOMA · KAMITO · ZOCKER',
+                sub: 'GIÀY ĐÁ BÓNG',
+                main: 'SÂN CỎ NHÂN TẠO',
+                bg: 'linear-gradient(110deg, #f6f4ef 0%, #e7b574 55%, #d69a52 100%)'
+            },
+            {
+                brands: 'JOMA · ASICS · MIZUNO · NIKE',
+                sub: 'BỘ SƯU TẬP',
+                main: 'GIÀY FUTSAL ĐẾ BẰNG',
+                bg: 'linear-gradient(110deg, #eef6f0 0%, #9fd3ae 60%, #6cb884 100%)'
+            },
+            {
+                brands: 'ƯU ĐÃI ĐẶC QUYỀN',
+                sub: 'KHUYẾN MÃI HOT',
+                main: 'DEAL GIÀY & PHỤ KIỆN',
+                bg: 'linear-gradient(110deg, #fff5f5 0%, #f8b4b4 60%, #ec7a7a 100%)'
+            }
+        ];
+        let slideIndex = 0;
+
+        function isLoggedIn() {
+            return Boolean(localStorage.getItem('ecommerce_token'));
+        }
+
+        function logout() {
+            localStorage.removeItem('ecommerce_token');
+            localStorage.removeItem('user_email');
+            localStorage.removeItem('pending_cart_product');
+            localStorage.removeItem('redirect_after_login');
+            window.location.href = 'shop.html';
+        }
+
+        function updateHeaderAuthUI() {
+            const container = document.getElementById('shop-auth-actions');
+            if (!container) return;
+
+            const cartBtnHtml = `
+                <button class="icon-btn" onclick="toggleCart(true)">
+                    🛍️ Giỏ hàng <span class="cart-badge" id="cart-count">0</span>
+                </button>
+            `;
+
+            if (isLoggedIn()) {
+                const email = localStorage.getItem('user_email') || 'Tài khoản';
+                container.innerHTML = `
+                    <div class="account-dropdown">
+                        <span class="icon-btn">👤 ${email} ▾</span>
+                        <div class="dropdown-content">
+                            <a href="user.html">Hồ sơ tài khoản</a>
+                            <a href="#" onclick="logout(); return false;">Đăng xuất</a>
+                        </div>
+                    </div>
+                    ${cartBtnHtml}
+                `;
+            } else {
+                container.innerHTML = `
+                    <a href="index.html" id="account-link" class="icon-btn">🔑 Đăng nhập / Đăng ký</a>
+                    ${cartBtnHtml}
+                `;
+            }
+            renderCart();
+        }
+
+        function changeSlide(step) {
+            slideIndex = (slideIndex + step + slides.length) % slides.length;
+            const s = slides[slideIndex];
+            document.getElementById('hero-brands').textContent = s.brands;
+            document.getElementById('hero-sub').textContent = s.sub;
+            document.getElementById('hero-main').textContent = s.main;
+            document.getElementById('hero-banner').style.background = s.bg;
+        }
+
+        function formatVND(amount) {
+            return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(amount || 0);
+        }
+
+        function getProductImages(rawUrl) {
+            if (!rawUrl) return ['https://via.placeholder.com/400x260?text=San+Pham'];
+            const tokens = [];
+            const parts = String(rawUrl).split(/[\n,]+/);
+            for (let i = 0; i < parts.length; i++) {
+                const part = parts[i].trim();
+                if (!part) continue;
+                if (part.startsWith('data:image/') && i + 1 < parts.length) {
+                    tokens.push(part + ',' + parts[i + 1].trim());
+                    i++;
+                } else {
+                    tokens.push(part);
+                }
+            }
+            return tokens.length ? tokens : ['https://via.placeholder.com/400x260?text=San+Pham'];
+        }
+
+        function isProductActive(val) {
+            if (typeof val === 'boolean') return val;
+            if (typeof val === 'number') return val === 1;
+            if (typeof val === 'string') return val.toLowerCase() === 'true' || val === '1';
+            return true;
+        }
+
+        function getProductSizeConfig(p) {
+            const rawSizes = p.sizes ?? p.available_sizes ?? p.size;
+            let parsedList = [];
+            if (Array.isArray(rawSizes)) {
+                parsedList = rawSizes.map(s => String(s).trim()).filter(Boolean);
+            } else if (typeof rawSizes === 'string' && rawSizes.trim()) {
+                parsedList = rawSizes.split(/[\n,;]+/).map(s => s.trim()).filter(Boolean);
+            }
+
+            if (parsedList.length === 1 && parsedList[0].toUpperCase() === 'NONE') {
+                return { requiresSize: false, options: [], available: [] };
+            }
+
+            const cat = (p.category || '').toLowerCase();
+            const name = (p.name || '').toLowerCase();
+            const isClothing =
+                cat.includes('quần áo') || cat.includes('áo') || cat.includes('quần') ||
+                cat.includes('jersey') || cat.includes('kit') ||
+                parsedList.some(s => CLOTHING_SIZES.includes(s.toUpperCase()));
+
+            if (isClothing) {
+                const avail = (p.stock ?? 0) <= 0 ? [] : (parsedList.length ? parsedList : [...CLOTHING_SIZES]);
+                const options = [...CLOTHING_SIZES];
+                avail.forEach(s => {
+                    if (!options.some(o => o.toLowerCase() === s.toLowerCase())) options.push(s);
+                });
+                return { requiresSize: true, options, available: avail };
+            }
+
+            const isNoSize =
+                cat.includes('bóng') || cat.includes('balo') || cat.includes('vớ') ||
+                cat.includes('tất') || cat.includes('lót giày') || cat.includes('hỗ trợ') ||
+                cat.includes('phục hồi') ||
+                (!parsedList.length && (name.includes('trái bóng') || name.includes('balo') || name.includes('vớ ') || name.includes('lót giày')));
+
+            if (isNoSize) {
+                return { requiresSize: false, options: [], available: [] };
+            }
+
+            const avail = (p.stock ?? 0) <= 0 ? [] : (parsedList.length ? parsedList : [...SHOE_SIZES]);
+            const options = [...SHOE_SIZES];
+            avail.forEach(s => {
+                if (!options.some(o => o.toLowerCase() === s.toLowerCase())) options.push(s);
+            });
+            return { requiresSize: true, options, available: avail };
+        }
+
+        function openSizePickerModal(product, preselectedSize = '') {
+            const cfg = getProductSizeConfig(product);
+            if (!cfg.requiresSize) {
+                addToCart(product, false, '');
+                return;
+            }
+
+            if (!cfg.available.length) {
+                alert('Sản phẩm hiện đã hết tất cả các size!');
+                return;
+            }
+
+            pendingSizeProduct = product;
+            selectedPickerSize = '';
+            document.getElementById('size-picker-title').textContent = product.name;
+            document.getElementById('size-picker-price').textContent = formatVND(product.price);
+            document.getElementById('size-picker-error').textContent = '';
+
+            const optContainer = document.getElementById('size-picker-options');
+            optContainer.innerHTML = '';
+            const availSet = new Set(cfg.available.map(s => s.toLowerCase()));
+
+            cfg.options.forEach(sz => {
+                const isAvail = availSet.has(sz.toLowerCase());
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'picker-size-btn';
+                btn.textContent = sz;
+                btn.disabled = !isAvail;
+
+                if (isAvail && preselectedSize && preselectedSize.toLowerCase() === sz.toLowerCase()) {
+                    selectedPickerSize = sz;
+                    btn.classList.add('selected');
+                }
+
+                if (isAvail) {
+                    btn.addEventListener('click', () => {
+                        optContainer.querySelectorAll('.picker-size-btn').forEach(b => b.classList.remove('selected'));
+                        btn.classList.add('selected');
+                        selectedPickerSize = sz;
+                        document.getElementById('size-picker-error').textContent = '';
+                    });
+                }
+
+                optContainer.appendChild(btn);
+            });
+
+            document.getElementById('size-picker-modal').classList.add('open');
+        }
+
+        function closeSizePickerModal() {
+            document.getElementById('size-picker-modal').classList.remove('open');
+            pendingSizeProduct = null;
+            selectedPickerSize = '';
+            document.getElementById('size-picker-error').textContent = '';
+        }
+
+        function confirmSizePicker() {
+            if (!pendingSizeProduct) return;
+            if (!selectedPickerSize) {
+                document.getElementById('size-picker-error').textContent = 'Vui lòng chọn size trước khi thêm vào giỏ hàng!';
+                return;
+            }
+            const prod = pendingSizeProduct;
+            const chosenSize = selectedPickerSize;
+            closeSizePickerModal();
+            addToCart(prod, false, chosenSize);
+        }
+
+        async function loadShopProducts() {
+            const grid = document.getElementById('product-grid');
+            try {
+                const res = await fetch(PRODUCT_API);
+                const data = await res.json();
+                allProducts = (Array.isArray(data) ? data : []).filter(p => isProductActive(p.is_active));
+                buildCategoryPills();
+                applyFilters();
+            } catch (err) {
+                grid.innerHTML = '<p style="color:#c0392b;">Không thể tải danh sách sản phẩm từ Product Service (port 8001).</p>';
+            }
+        }
+
+        function buildCategoryPills() {
+            const container = document.getElementById('category-pills');
+            const categories = [...new Set(allProducts.map(p => (p.category || '').trim()).filter(Boolean))];
+            container.innerHTML = `<button class="pill-btn ${activeCategory === 'all' ? 'active' : ''}" onclick="filterByCategory('all', this)">Tất cả</button>`;
+            categories.forEach(cat => {
+                const isAct = activeCategory.toLowerCase() === cat.toLowerCase();
+                container.innerHTML += `<button class="pill-btn ${isAct ? 'active' : ''}" onclick="filterByCategory('${cat.replace(/'/g, "\\'")}', this)">${cat}</button>`;
+            });
+        }
+
+        function filterByCategory(cat, btnEl = null) {
+            activeCategory = cat;
+            document.querySelectorAll('#category-pills .pill-btn').forEach(b => b.classList.remove('active'));
+            if (btnEl) {
+                btnEl.classList.add('active');
+            } else {
+                document.querySelectorAll('#category-pills .pill-btn').forEach(b => {
+                    if (b.textContent.trim().toLowerCase() === String(cat).toLowerCase() || (cat === 'all' && b.textContent.trim() === 'Tất cả')) {
+                        b.classList.add('active');
+                    }
+                });
+            }
+            document.getElementById('catalog-heading').textContent =
+                cat === 'all' ? 'Sản phẩm đang kinh doanh' : `Danh mục: ${cat}`;
+            applyFilters();
+        }
+
+        function resetFilters(e = null) {
+            if (e) e.preventDefault();
+            document.getElementById('search-input').value = '';
+            filterByCategory('all');
+        }
+
+        function applyFilters() {
+            const q = document.getElementById('search-input').value.trim().toLowerCase();
+            const filtered = allProducts.filter(p => {
+                const cat = (p.category || '').toLowerCase();
+                const name = (p.name || '').toLowerCase();
+                const desc = (p.description || '').toLowerCase();
+
+                const matchCat = activeCategory === 'all' || cat.includes(activeCategory.toLowerCase()) || name.includes(activeCategory.toLowerCase());
+                const matchQuery = !q || name.includes(q) || desc.includes(q) || cat.includes(q);
+                return matchCat && matchQuery;
+            });
+            renderProducts(filtered);
+        }
+
+        function renderProducts(products) {
+            const grid = document.getElementById('product-grid');
+            if (!products.length) {
+                grid.innerHTML = '<p style="color:#666;">Không tìm thấy sản phẩm phù hợp.</p>';
+                return;
+            }
+
+            grid.innerHTML = '';
+            products.forEach(p => {
+                const outOfStock = (p.stock ?? 0) <= 0;
+                const imgSrc = getProductImages(p.image_url)[0];
+                const detailUrl = `product.html?id=${p.id}`;
+                const card = document.createElement('div');
+                card.className = 'product-card';
+                card.innerHTML = `
+                    <a href="${detailUrl}" class="product-img-wrap">
+                        <span class="product-cat-tag">${p.category || 'General'}</span>
+                        <img src="${imgSrc}" alt="${p.name}" onerror="this.src='https://via.placeholder.com/400x260?text=No+Image'">
+                    </a>
+                    <div class="product-body">
+                        <h3 class="product-name"><a href="${detailUrl}">${p.name}</a></h3>
+                        <p class="product-desc">${p.description || 'Sản phẩm chất lượng cao, sẵn sàng giao hàng.'}</p>
+                        <div class="product-meta">
+                            <span class="product-price">${formatVND(p.price)}</span>
+                            <span class="product-stock">${outOfStock ? 'Hết hàng' : `Còn ${p.stock} SP`}</span>
+                        </div>
+                        <button class="btn-add-cart" ${outOfStock ? 'disabled' : ''}>
+                            ${outOfStock ? 'Tạm hết hàng' : 'Thêm vào giỏ hàng'}
+                        </button>
+                    </div>
+                `;
+                if (!outOfStock) {
+                    card.querySelector('.btn-add-cart').addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        const cfg = getProductSizeConfig(p);
+                        if (cfg.requiresSize) {
+                            openSizePickerModal(p);
+                        } else {
+                            addToCart(p, false, '');
+                        }
+                    });
+                }
+                grid.appendChild(card);
+            });
+        }
+
+        /* TIN TỨC GIÀY */
+        const newsArticles = [
+            {
+                title: "Rò rỉ adidas Adipure Pro TF và League TF: Huyền thoại sắp đổ bộ",
+                date: "25/11/2026",
+                summary: "Hình ảnh thực tế adidas Adipure Pro TF và Adipure League TF đã lộ diện với phối màu trắng - vàng chanh nổi bật, chính thức trở lại thành dòng giày chủ lực của adidas từ năm 2027.",
+                image: "https://via.placeholder.com/640x320/f3f411/111111?text=adidas+Adipure+Pro+TF+%26+League+TF",
+                contentHtml: `
+                    <p><strong>adidas Adipure Pro TF</strong> và <strong>adidas Adipure League TF</strong> vừa lộ diện qua những hình ảnh thực tế đầu tiên, đánh dấu sự trở lại của một trong những dòng giày đá banh được yêu thích nhất lịch sử adidas.</p>
+                    <h4>Adipure trở lại đội hình chủ lực từ năm 2027</h4>
+                    <p>Sau giai đoạn chỉ xuất hiện qua các bản remake giới hạn (như phiên bản Adipure 11Pro của Toni Kroos năm 2024), Adipure trở lại thành dòng giày thường trực của adidas từ năm 2027, thay thế Copa để hoàn thiện bộ ba quen thuộc:</p>
+                    <ul>
+                        <li><strong>F50:</strong> Dành cho tốc độ</li>
+                        <li><strong>Predator:</strong> Dành cho kiểm soát và lực sút</li>
+                        <li><strong>Adipure:</strong> Dành cho cảm giác bóng mềm mại, cổ điển</li>
+                    </ul>
+                    <h4>Cận cảnh phối màu trắng - vàng chanh - đen</h4>
+                    <ul>
+                        <li>Mũi giày trắng với đường may chần hình thoi gợi nhớ những đôi giày da cổ điển.</li>
+                        <li>Thân và gót vàng chanh neon phủ kín từ giữa thân về sau, lan vào lớp lót cổ giày.</li>
+                        <li>Ba sọc đen chạy dọc thân giày với họa tiết chấm nhỏ cùng logo chữ ký Adipure ở hông và gót.</li>
+                        <li>Đế giữa trắng, đinh TF trắng ở mũi và vàng chanh ở gót.</li>
+                    </ul>
+                    <h4>Giá bán lẻ niêm yết tham khảo</h4>
+                    <ul>
+                        <li><strong>adidas Adipure Pro TF:</strong> 3.100.000 VNĐ</li>
+                        <li><strong>adidas Adipure League TF:</strong> 2.400.000 VNĐ</li>
+                    </ul>
+                `
+            },
+            {
+                title: "Top 5 chiến dịch truyền thông đỉnh cao nhất lịch sử giày bóng đá",
+                date: "20/11/2026",
+                summary: "Có những đoạn quảng cáo bóng đá sinh ra không chỉ để bán một sản phẩm, mà trở thành ký ức khó quên với người hâm mộ.",
+                image: "https://via.placeholder.com/640x320/1e242b/ffffff?text=Top+5+Football+Campaigns",
+                contentHtml: `
+                    <p>Từ những thước phim kinh điển thập niên 2000 cho đến các chiến dịch ra mắt giày hiện đại, các thương hiệu thể thao lớn luôn tạo ra dấu ấn văn hóa mạnh mẽ gắn với từng dòng giày huyền thoại.</p>
+                `
+            },
+            {
+                title: "Bàn giao hơn 20 đôi giày đá bóng chính hãng cho đội phong trào",
+                date: "15/11/2026",
+                summary: "Sẽ thế nào nếu cả một đội bóng cùng ra sân với những đôi giày đá banh đồng bộ về cảm giác bóng và độ bám sân?",
+                image: "https://via.placeholder.com/640x320/d9232e/ffffff?text=Team+Delivery+20%2B+Pairs",
+                contentHtml: `
+                    <p>Đồng hành cùng các đội bóng phong trào đặt giày số lượng lớn với ưu đãi riêng, tư vấn chọn form chân từng vị trí trên sân và quà tặng phụ kiện đi kèm.</p>
+                `
+            },
+            {
+                title: "Nike Mercurial \"Mambacurial\" 2026 ra mắt phiên bản đặc biệt",
+                date: "10/11/2026",
+                summary: "Khám phá chi tiết câu chuyện thiết kế và cảm hứng phối màu đằng sau sự trở lại của dòng giày tốc độ biểu tượng.",
+                image: "https://via.placeholder.com/640x320/4c1d95/ffffff?text=Mercurial+2026+Edition",
+                contentHtml: `
+                    <p>Phiên bản đặc biệt mang phối màu chuyển sắc nổi bật kết hợp bộ đinh bám sân tối ưu cho mặt cỏ nhân tạo và thi đấu tốc độ cao.</p>
+                `
+            }
+        ];
+
+        function renderNews() {
+            const grid = document.getElementById('news-grid');
+            if (!grid) return;
+            grid.innerHTML = '';
+            newsArticles.forEach((item, idx) => {
+                const card = document.createElement('article');
+                card.className = 'product-card news-card';
+                card.innerHTML = `
+                    <div class="product-img-wrap" style="height: 165px;">
+                        <img src="${item.image}" alt="${item.title}">
+                    </div>
+                    <div class="product-body">
+                        <small style="color: #888; margin-bottom: 4px;">${item.date}</small>
+                        <h3 class="product-name" style="font-size: 14px; text-transform: uppercase;">${item.title}</h3>
+                        <p class="product-desc">${item.summary}</p>
+                        <span class="read-more-link">Đọc tiếp →</span>
+                    </div>
+                `;
+                card.addEventListener('click', () => openNewsModal(idx));
+                grid.appendChild(card);
+            });
+        }
+
+        function openNewsModal(index) {
+            const article = newsArticles[index];
+            if (!article) return;
+            document.getElementById('news-modal-title').textContent = article.title;
+            document.getElementById('news-modal-body').innerHTML = `
+                <div style="color:#777; font-size:13px; margin-bottom:10px;">Ngày đăng: ${article.date}</div>
+                <img src="${article.image}" alt="${article.title}">
+                ${article.contentHtml}
+            `;
+            document.getElementById('news-modal').classList.add('open');
+        }
+
+        function closeNewsModal() {
+            document.getElementById('news-modal').classList.remove('open');
+        }
+
+        /* CART LOGIC */
+        function saveCart() {
+            localStorage.setItem('shop_cart', JSON.stringify(cart));
+            renderCart();
+        }
+
+        function addToCart(product, fromPending = false, chosenSize = '') {
+            const cfg = getProductSizeConfig(product);
+            if (cfg.requiresSize && !chosenSize) {
+                openSizePickerModal(product);
+                return;
+            }
+
+            const normalizedSize = cfg.requiresSize ? String(chosenSize).trim() : '';
+
+            if (!isLoggedIn()) {
+                localStorage.setItem('pending_cart_product', JSON.stringify({
+                    ...product,
+                    pendingSize: normalizedSize
+                }));
+                localStorage.setItem('redirect_after_login', 'shop.html');
+                alert('Bạn cần đăng nhập để thêm sản phẩm vào giỏ hàng!');
+                window.location.href = 'index.html';
+                return;
+            }
+
+            const cartKey = normalizedSize ? `${product.id}_${normalizedSize}` : `${product.id}`;
+            const displayName = normalizedSize ? `${product.name} (Size ${normalizedSize})` : product.name;
+            const existing = cart.find(item => item.cartKey === cartKey || (!normalizedSize && item.id === product.id && !item.size));
+            const maxStock = product.stock ?? 99;
+
+            if (existing) {
+                if (existing.qty >= maxStock) {
+                    if (!fromPending) alert('Đã đạt số lượng tồn kho tối đa của sản phẩm này!');
+                    return;
+                }
+                existing.qty += 1;
+            } else {
+                cart.push({
+                    cartKey: cartKey,
+                    id: product.id,
+                    baseName: product.name,
+                    name: displayName,
+                    size: normalizedSize,
+                    price: Number(product.price) || 0,
+                    maxStock: maxStock,
+                    qty: 1
+                });
+            }
+            saveCart();
+            toggleCart(true);
+        }
+
+        function consumePendingCartProduct() {
+            if (!isLoggedIn()) return;
+            const raw = localStorage.getItem('pending_cart_product');
+            if (!raw) return;
+
+            localStorage.removeItem('pending_cart_product');
+            try {
+                const pendingProduct = JSON.parse(raw);
+                if (pendingProduct && pendingProduct.id) {
+                    const cfg = getProductSizeConfig(pendingProduct);
+                    if (cfg.requiresSize && !pendingProduct.pendingSize) {
+                        openSizePickerModal(pendingProduct);
+                    } else {
+                        addToCart(pendingProduct, true, pendingProduct.pendingSize || '');
+                    }
+                }
+            } catch (e) {
+                console.error('Lỗi đọc sản phẩm chờ thêm vào giỏ:', e);
+            }
+        }
+
+        function updateQty(index, delta) {
+            if (!cart[index]) return;
+            const nextQty = cart[index].qty + delta;
+            if (nextQty <= 0) {
+                cart.splice(index, 1);
+            } else if (nextQty > cart[index].maxStock) {
+                alert('Vượt quá số lượng tồn kho!');
+                return;
+            } else {
+                cart[index].qty = nextQty;
+            }
+            saveCart();
+        }
+
+        function getAllowedSizesForCartItem(item) {
+            const prod = typeof allProducts !== 'undefined' && Array.isArray(allProducts)
+                ? allProducts.find(p => String(p.id) === String(item.id))
+                : null;
+
+            let isClothing = item.size && CLOTHING_SIZES.includes(String(item.size).toUpperCase());
+
+            if (!isClothing && prod) {
+                const rawSizes = prod.sizes ?? prod.available_sizes ?? prod.size;
+                const parsedList = Array.isArray(rawSizes)
+                    ? rawSizes.map(s => String(s).trim()).filter(Boolean)
+                    : (typeof rawSizes === 'string' && rawSizes.trim()
+                        ? rawSizes.split(/[\n,;]+/).map(s => s.trim()).filter(Boolean)
+                        : []);
+                const cat = (prod.category || '').toLowerCase();
+                isClothing =
+                    cat.includes('quần áo') || cat.includes('áo') || cat.includes('quần') ||
+                    cat.includes('jersey') || cat.includes('kit') ||
+                    parsedList.some(s => CLOTHING_SIZES.includes(s.toUpperCase()));
+            }
+
+            const fullList = isClothing ? [...CLOTHING_SIZES] : [...SHOE_SIZES];
+
+            if (item.size && !fullList.some(s => String(s).toLowerCase() === String(item.size).toLowerCase())) {
+                fullList.push(String(item.size).trim());
+            }
+
+            return fullList;
+        }
+
+        function changeCartItemSize(index, newSize) {
+            const item = cart[index];
+            if (!item || !newSize || item.size === newSize) return;
+
+            const baseName = item.baseName || item.name.replace(/\s*\(Size\s+[^)]+\)\s*$/i, '').trim();
+            const nextKey = `${item.id}_${newSize}`;
+            const duplicateIdx = cart.findIndex((other, i) => i !== index && other.cartKey === nextKey);
+
+            if (duplicateIdx !== -1) {
+                const mergedQty = cart[duplicateIdx].qty + item.qty;
+                const maxStock = cart[duplicateIdx].maxStock ?? item.maxStock ?? 99;
+                if (mergedQty > maxStock) {
+                    alert('Tổng số lượng sau khi gộp size vượt quá tồn kho hiện có!');
+                    renderCart();
+                    return;
+                }
+                cart[duplicateIdx].qty = mergedQty;
+                cart.splice(index, 1);
+            } else {
+                item.size = newSize;
+                item.baseName = baseName;
+                item.cartKey = nextKey;
+                item.name = `${baseName} (Size ${newSize})`;
+            }
+
+            saveCart();
+        }
+
+        function renderCart() {
+            const totalItems = cart.reduce((sum, i) => sum + i.qty, 0);
+            const totalPrice = cart.reduce((sum, i) => sum + i.qty * i.price, 0);
+            const countEl = document.getElementById('cart-count');
+            const totalEl = document.getElementById('cart-total');
+            if (countEl) countEl.textContent = totalItems;
+            if (totalEl) totalEl.textContent = formatVND(totalPrice);
+
+            const container = document.getElementById('cart-items');
+            if (!container) return;
+            if (!cart.length) {
+                container.innerHTML = '<p style="color:#666; text-align:center; margin-top:40px;">Giỏ hàng đang trống.</p>';
+                return;
+            }
+
+            container.innerHTML = '';
+            cart.forEach((item, idx) => {
+                let sizeControlHtml = '';
+                if (item.size) {
+                    const sizes = getAllowedSizesForCartItem(item);
+                    const optionsHtml = sizes.map(sz => {
+                        const selectedAttr = String(sz).toLowerCase() === String(item.size).toLowerCase() ? 'selected' : '';
+                        return `<option value="${sz}" ${selectedAttr}>Size ${sz}</option>`;
+                    }).join('');
+
+                    sizeControlHtml = `
+                        <select class="cart-size-select" title="Đổi size" onchange="changeCartItemSize(${idx}, this.value)">
+                            ${optionsHtml}
+                        </select>
+                    `;
+                }
+
+                container.innerHTML += `
+                    <div class="cart-item">
+                        <div>
+                            <div style="font-weight:700; font-size:14px;">${item.name}</div>
+                            <div class="cart-item-meta">
+                                <span style="color:var(--primary); font-size:13px; font-weight:600;">${formatVND(item.price)}</span>
+                                ${sizeControlHtml}
+                            </div>
+                        </div>
+                        <div class="qty-controls">
+                            <button onclick="updateQty(${idx}, -1)">-</button>
+                            <span>${item.qty}</span>
+                            <button onclick="updateQty(${idx}, 1)">+</button>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        function toggleCart(open) {
+            document.getElementById('cart-backdrop').classList.toggle('open', open);
+            document.getElementById('cart-drawer').classList.toggle('open', open);
+        }
+
+        function checkoutCart() {
+            if (!cart.length) {
+                alert('Giỏ hàng đang trống!');
+                return;
+            }
+            if (!isLoggedIn()) {
+                alert('Vui lòng đăng nhập để đặt hàng!');
+                localStorage.setItem('redirect_after_login', 'shop.html');
+                window.location.href = 'index.html';
+                return;
+            }
+            const total = cart.reduce((sum, i) => sum + i.qty * i.price, 0);
+            alert(`Đặt hàng thành công! Tổng tiền: ${formatVND(total)}.`);
+            cart = [];
+            saveCart();
+            toggleCart(false);
+        }
+
+        const urlParams = new URLSearchParams(window.location.search);
+        const initialQuery = urlParams.get('q');
+        if (initialQuery) {
+            const searchInput = document.getElementById('search-input');
+            if (searchInput) searchInput.value = initialQuery;
+        }
+
+        updateHeaderAuthUI();
+        renderNews();
+        loadShopProducts().then(() => consumePendingCartProduct());
+    </script>
+</body>
+</html>
