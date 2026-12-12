@@ -9,3 +9,5 @@ obj/
 TestResults/
 *.db-shm
 *.db-wal
+
+docs/
