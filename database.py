@@ -1,14 +1,23 @@
-from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession
+import os
+
+from sqlalchemy import Boolean, Column, Integer, String, event, text
+from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from sqlalchemy.orm import declarative_base, sessionmaker
-from sqlalchemy import Column, Integer, String, Boolean
-from sqlalchemy import Column, Integer, String, Boolean, DateTime
-from datetime import datetime
 
 # 1. Tạo file database sqlite+aiosqlite
-SQLALCHEMY_DATABASE_URL = "sqlite+aiosqlite:///./user_service.db"
+SQLALCHEMY_DATABASE_URL = os.getenv("DATABASE_URL", "sqlite+aiosqlite:///./user_service.db")
 
 # 2. Sử dụng create_async_engine
-engine = create_async_engine(SQLALCHEMY_DATABASE_URL, connect_args={"check_same_thread": False})
+engine = create_async_engine(SQLALCHEMY_DATABASE_URL, connect_args={"check_same_thread": False, "timeout": 30})
+
+
+@event.listens_for(engine.sync_engine, "connect")
+def _sqlite_pragmas(dbapi_conn, _):
+    # WAL + busy_timeout: nhiều request ghi đồng thời không bị "database is locked"
+    cur = dbapi_conn.cursor()
+    cur.execute("PRAGMA journal_mode=WAL")
+    cur.execute("PRAGMA busy_timeout=30000")
+    cur.close()
 
 # 3. Chuyển sessionmaker sang dùng AsyncSession
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine, class_=AsyncSession)
@@ -31,23 +40,6 @@ class User(Base):
     # Phân quyền (mặc định là 'user', admin sẽ mang giá trị 'admin')
     role = Column(String, default="user")
 
-class Product(Base):
-    __tablename__ = "products"
-
-    id = Column(Integer, primary_key=True, index=True)
-    name = Column(String, index=True)
-    price = Column(Integer)
-    stock = Column(Integer)
-
-class Order(Base):
-    __tablename__ = "orders"
-
-    id = Column(Integer, primary_key=True, index=True)
-    user_id = Column(Integer, index=True) # Lưu ID của người mua
-    total_amount = Column(Integer) # Tổng tiền đơn hàng
-    status = Column(String, default="Chờ xác nhận") # Các trạng thái: Chờ xác nhận, Đang giao, Hoàn thành, Đã hủy
-    created_date = Column(DateTime, default=datetime.utcnow)
-
 class Address(Base):
     __tablename__ = "addresses"
 
@@ -58,8 +50,9 @@ class Address(Base):
     company = Column(String, nullable=True)
     address_line1 = Column(String)
     address_line2 = Column(String, nullable=True)
-    country = Column(String)
+    country = Column(String, nullable=True, default="")
     phone = Column(String)
+    note = Column(String, nullable=True)
     is_default = Column(Boolean, default=False)
 
 
@@ -67,6 +60,10 @@ class Address(Base):
 async def init_db():
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
+        res = await conn.execute(text("PRAGMA table_info(addresses)"))
+        cols = [row[1] for row in res.fetchall()]
+        if "note" not in cols:
+            await conn.execute(text("ALTER TABLE addresses ADD COLUMN note VARCHAR"))
 
 # 5. Dependency cấp DB session dạng Async
 async def get_db():

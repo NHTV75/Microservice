@@ -83,7 +83,7 @@
             <button type="submit" class="btn-submit">ĐĂNG NHẬP</button>
             <div class="or-divider"><span>HOẶC</span></div>
             <div class="social-login">
-                <button type="button" class="btn-social" onclick="window.location.href='http://127.0.0.1:8000/login/google'">
+                <button type="button" class="btn-social" onclick="window.location.href=API.USER + '/login/google'">
                     <span style="color: #ea4335;">G</span> Google
                 </button>
             </div>
@@ -150,6 +150,7 @@
         <div id="message"></div>
     </div>
 
+    <script src="js/api.js"></script>
     <script>
         const messageBox = document.getElementById('message');
         
@@ -208,7 +209,7 @@
             // 2. Gọi API kiểm tra trùng lặp trên Server
             showMessage('Đang kiểm tra thông tin...', 'black');
             try {
-                const response = await fetch('http://127.0.0.1:8000/check-register-exists', {
+                const response = await fetch(API.USER + '/check-register-exists', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ email: email, username: username, phone: phone })
@@ -247,7 +248,7 @@
             
             showMessage('Đang kiểm tra...', 'black');
             try {
-                const response = await fetch('http://127.0.0.1:8000/check-user', {
+                const response = await fetch(API.USER + '/check-user', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ contact: contact })
@@ -283,7 +284,7 @@
             
             showMessage('Đang gửi mã...', 'black');
             try {
-                const response = await fetch('http://127.0.0.1:8000/send-otp', {
+                const response = await fetch(API.USER + '/send-otp', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ contact: targetContact, method: method })
@@ -303,7 +304,7 @@
             if (otpFlowMode === 'register') {
                 showMessage('Đang xác thực...', 'black');
                 try {
-                    const response = await fetch('http://127.0.0.1:8000/verify-register', {
+                    const response = await fetch(API.USER + '/verify-register', {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify({ user_data: tempRegisterData, otp_code: otp })
@@ -334,7 +335,7 @@
 
             showMessage('Đang cập nhật...', 'black');
             try {
-                const response = await fetch('http://127.0.0.1:8000/reset-password', {
+                const response = await fetch(API.USER + '/reset-password', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ contact: contactIdentifier, otp_code: tempOtpCode, new_password: newPass })
@@ -359,7 +360,7 @@
             
             showMessage('Đang xử lý...', 'black');
             try {
-                const response = await fetch('http://127.0.0.1:8000/login', {
+                const response = await fetch(API.USER + '/login', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
                     body: formData
@@ -376,7 +377,7 @@
                         if (data.role === 'admin') {
                             window.location.href = 'admin.html';
                         } else {
-                            window.location.href = 'user.html';
+                            window.location.href = 'shop.html#products';
                         }
                     }, 1000); // Đợi 1 giây rồi chuyển trang
                 } else {
@@ -399,7 +400,7 @@
             if (errorMsg) {
                 showMessage(errorMsg, 'red');
                 window.history.replaceState({}, document.title, "/"); // Xóa rác trên URL
-                return; // Dừng lại, không chạy code đăng nhập bên dưới nữa
+                return; 
             }
 
             const token = urlParams.get('token');
@@ -418,7 +419,7 @@
                     if (role === 'admin') {
                         window.location.href = 'admin.html';
                     } else {
-                        window.location.href = 'user.html';
+                        window.location.href = 'shop.html#products';
                     }
                 }, 500);
             }

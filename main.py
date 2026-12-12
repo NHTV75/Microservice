@@ -1,37 +1,42 @@
+import hmac
+import logging
+import os
 import random
-from datetime import datetime
+import time
+import uuid
 from datetime import timedelta
 from typing import Optional
 
-from fastapi import FastAPI, Depends, HTTPException, status, Form
+from authlib.integrations.starlette_client import OAuth
+from fastapi import Depends, FastAPI, Form, Header, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import RedirectResponse
 from fastapi.security import OAuth2PasswordBearer
 from fastapi.staticfiles import StaticFiles
-from jose import jwt, JWTError
+from jose import JWTError, jwt
 from pydantic import BaseModel, EmailStr, Field
-from sqlalchemy import or_
-from sqlalchemy import update  # Thêm hàm update
+from sqlalchemy import or_, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
-
-from auth import SECRET_KEY, ALGORITHM
-from auth import get_password_hash, verify_password, create_access_token
-from database import User, Product, Order, Address, get_db, init_db
-
 from starlette.middleware.sessions import SessionMiddleware
 from starlette.requests import Request
-from fastapi.responses import RedirectResponse
-from authlib.integrations.starlette_client import OAuth
+
+from auth import ALGORITHM, SECRET_KEY, create_access_token, get_password_hash, verify_password
+from database import Address, SessionLocal, User, get_db, init_db
+from notifications import OTPStore, send_email
+
+logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s [user-service] %(message)s")
+logger = logging.getLogger("user-service")
 
 app = FastAPI(title="E-commerce User Service")
 
-app.add_middleware(SessionMiddleware, secret_key="mot_chuoi_bi_mat_bat_ky_cho_session")
+app.add_middleware(SessionMiddleware, secret_key=os.getenv("SESSION_SECRET", "mot_chuoi_bi_mat_bat_ky_cho_session"))
 # Cấu hình OAuth
 oauth = OAuth()
 oauth.register(
     name='google',
-    client_id='',
-    client_secret='',
+    client_id=os.getenv('GOOGLE_CLIENT_ID', ''),
+    client_secret=os.getenv('GOOGLE_CLIENT_SECRET', ''),
     server_metadata_url='https://accounts.google.com/.well-known/openid-configuration',
     client_kwargs={'scope': 'openid email profile'}
 )
@@ -44,14 +49,11 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-#@app.get("/")
-#def read_root():
-#    return {"message": "Chào mừng đến với User Service E-commerce!"}
-
-# Gọi hàm tạo bảng tự động khi FastAPI bắt đầu chạy
+# Tạo bảng tự động và seed tài khoản admin khi FastAPI khởi động
 @app.on_event("startup")
 async def on_startup():
     await init_db()
+    await seed_demo_data()
 
 # Mở rộng Schema để trả về dữ liệu
 class UserResponse(BaseModel):
@@ -63,18 +65,6 @@ class UserResponse(BaseModel):
     class Config:
         from_attributes = True
 
-
-# Khai báo Schema cho Sản phẩm
-class ProductCreate(BaseModel):
-    name: str
-    price: int
-    stock: int
-
-class ProductResponse(ProductCreate):
-    id: int
-
-    class Config:
-        from_attributes = True
 
 # Khai báo Schema nhận dữ liệu từ Admin
 class UserCreateByAdmin(BaseModel):
@@ -113,6 +103,8 @@ async def get_current_user(token: str = Depends(oauth2_scheme), db: AsyncSession
 
     if user is None:
         raise HTTPException(status_code=401, detail="Người dùng không tồn tại")
+    if not user.is_active:
+        raise HTTPException(status_code=401, detail="Tài khoản của bạn đã bị khóa. Vui lòng liên hệ shop!")
     return user
 
 
@@ -131,8 +123,8 @@ async def register(user: UserCreate, db: AsyncSession = Depends(get_db)):
         select(User).where(
             or_(
                 User.email == user.email,
-                User.username == user.username,
-                User.phone == user.phone
+                User.username == user.username if user.username else False,
+                User.phone == user.phone if user.phone else False
             )
         )
     )
@@ -185,7 +177,7 @@ async def login(
     else:
         expires = timedelta(minutes=30)
 
-    access_token = create_access_token(data={"sub": user.email}, expires_delta=expires)
+    access_token = create_access_token(data={"sub": user.email, "role": user.role}, expires_delta=expires)
     return {
         "access_token": access_token,
         "token_type": "bearer",
@@ -196,7 +188,7 @@ async def login(
 
 # --- LƯU TRỮ OTP TẠM THỜI (MOCK REDIS) ---
 # Cấu trúc: {"email_hoac_sdt": "123456"}
-otp_store = {}
+otp_store = OTPStore()
 
 class OTPRequest(BaseModel):
     contact: str
@@ -220,27 +212,15 @@ class CheckRegisterRequest(BaseModel):
     username: Optional[str] = None
     phone: Optional[str] = None
 
-class OrderResponse(BaseModel):
-    id: int
-    user_id: int
-    total_amount: int
-    status: str
-    created_date: datetime
-
-    class Config:
-        from_attributes = True
-
-class OrderStatusUpdate(BaseModel):
-    status: str
-
 class AddressCreate(BaseModel):
     last_name: str
     first_name: str
-    company: Optional[str] = None
     address_line1: str
-    address_line2: Optional[str] = None
-    country: str
     phone: str
+    note: Optional[str] = None
+    company: Optional[str] = None
+    address_line2: Optional[str] = None
+    country: Optional[str] = ""
     is_default: bool = False
 
 class AddressResponse(AddressCreate):
@@ -270,6 +250,9 @@ def send_otp(request: OTPRequest):
     # Tại đây: Gọi API của Twilio (gửi SMS) hoặc SMTP (gửi Email) trong thực tế.
     # Để test, chúng ta sẽ in thẳng OTP ra màn hình Terminal PyCharm
     print(f"\n[HỆ THỐNG] Đã gửi mã OTP: {otp_code} qua {request.method.upper()} tới {request.contact}\n")
+
+    if request.method.lower() == 'email':
+        send_email(request.contact, "Mã OTP xác thực", f"Mã OTP của bạn là {otp_code}. Có hiệu lực 5 phút, không chia sẻ cho bất kỳ ai.")
 
     return {"message": "Đã gửi mã OTP thành công"}
 
@@ -401,56 +384,7 @@ async def get_all_users(current_admin: User = Depends(get_current_admin), db: As
     users = result.scalars().all()
     return users
 
-# API 11: API Lấy danh sách sản phẩm
-@app.get("/admin/products", response_model=list[ProductResponse])
-async def get_all_products(current_admin: User = Depends(get_current_admin), db: AsyncSession = Depends(get_db)):
-    result = await db.execute(select(Product))
-    return result.scalars().all()
-
-# API 12: API Thêm sản phẩm mới
-@app.post("/admin/products")
-async def create_product(product: ProductCreate, current_admin: User = Depends(get_current_admin), db: AsyncSession = Depends(get_db)):
-    new_product = Product(name=product.name, price=product.price, stock=product.stock)
-    db.add(new_product)
-    await db.commit()
-    return {"message": "Thêm sản phẩm thành công!"}
-
-
-# API 13: API Xóa sản phẩm
-@app.delete("/admin/products/{product_id}")
-async def delete_product(product_id: int, current_admin: User = Depends(get_current_admin),
-                         db: AsyncSession = Depends(get_db)):
-    # Tìm sản phẩm theo ID
-    result = await db.execute(select(Product).where(Product.id == product_id))
-    product = result.scalars().first()
-
-    if not product:
-        raise HTTPException(status_code=404, detail="Không tìm thấy sản phẩm")
-
-    # Thực hiện xóa
-    await db.delete(product)
-    await db.commit()
-    return {"message": "Đã xóa sản phẩm thành công"}
-
-
-# API 14: API Sửa sản phẩm
-@app.put("/admin/products/{product_id}")
-async def update_product(product_id: int, product_update: ProductCreate,
-                         current_admin: User = Depends(get_current_admin), db: AsyncSession = Depends(get_db)):
-    # Tìm sản phẩm cần sửa
-    result = await db.execute(select(Product).where(Product.id == product_id))
-    product = result.scalars().first()
-
-    if not product:
-        raise HTTPException(status_code=404, detail="Không tìm thấy sản phẩm")
-
-    # Cập nhật thông tin mới
-    product.name = product_update.name
-    product.price = product_update.price
-    product.stock = product_update.stock
-
-    await db.commit()
-    return {"message": "Cập nhật sản phẩm thành công"}
+# (Sản phẩm & Tồn kho đã tách sang product-service: port 8001)
 
 
 # API 15: API Thêm tài khoản bởi Admin
@@ -511,26 +445,7 @@ async def delete_user_by_admin(user_id: int, current_admin: User = Depends(get_c
     return {"message": "Xóa tài khoản thành công"}
 
 
-# API 18: Lấy danh sách toàn bộ đơn hàng
-@app.get("/admin/orders", response_model=list[OrderResponse])
-async def get_all_orders(current_admin: User = Depends(get_current_admin), db: AsyncSession = Depends(get_db)):
-    result = await db.execute(select(Order))
-    return result.scalars().all()
-
-
-# API 19: Cập nhật trạng thái đơn hàng
-@app.put("/admin/orders/{order_id}/status")
-async def update_order_status(order_id: int, status_update: OrderStatusUpdate,
-                              current_admin: User = Depends(get_current_admin), db: AsyncSession = Depends(get_db)):
-    result = await db.execute(select(Order).where(Order.id == order_id))
-    order = result.scalars().first()
-
-    if not order:
-        raise HTTPException(status_code=404, detail="Không tìm thấy đơn hàng")
-
-    order.status = status_update.status
-    await db.commit()
-    return {"message": "Cập nhật trạng thái thành công"}
+# (Đơn hàng đã chuyển sang order-service: /api/orders)
 
 # Trang user
 # API 20: API Lấy thông tin cá nhân của User đang đăng nhập
@@ -575,8 +490,9 @@ async def add_user_address(address: AddressCreate, current_user: User = Depends(
         company=address.company,
         address_line1=address.address_line1,
         address_line2=address.address_line2,
-        country=address.country,
+        country=address.country or "",
         phone=address.phone,
+        note=address.note,
         is_default=address.is_default
     )
     db.add(new_address)
@@ -584,7 +500,6 @@ async def add_user_address(address: AddressCreate, current_user: User = Depends(
     return {"message": "Thêm địa chỉ thành công!"}
 
 
-# API 23: API Sửa địa chỉ
 # API 23: API Sửa địa chỉ
 @app.put("/user/addresses/{address_id}")
 async def update_user_address(address_id: int, address_update: AddressCreate,
@@ -620,8 +535,9 @@ async def update_user_address(address_id: int, address_update: AddressCreate,
     address.company = address_update.company
     address.address_line1 = address_update.address_line1
     address.address_line2 = address_update.address_line2
-    address.country = address_update.country
+    address.country = address_update.country or ""
     address.phone = address_update.phone
+    address.note = address_update.note
     address.is_default = address_update.is_default
 
     await db.commit()
@@ -686,7 +602,6 @@ async def auth_google_callback(request: Request, db: AsyncSession = Depends(get_
     # 2. Nếu chưa có -> Tự động đăng ký tài khoản mới
     if not user:
         # Xử lý đảm bảo username duy nhất bằng cách nối thêm 6 số ngẫu nhiên
-        import random
         unique_username = f"{raw_username}_{random.randint(100000, 999999)}"
 
         random_password = get_password_hash("GoogleSSO_" + email)
@@ -703,10 +618,66 @@ async def auth_google_callback(request: Request, db: AsyncSession = Depends(get_
 
     # 3. Tạo Access Token (JWT) giống như login bình thường
     expires = timedelta(days=30)
-    access_token = create_access_token(data={"sub": user.email}, expires_delta=expires)
+    access_token = create_access_token(data={"sub": user.email, "role": user.role}, expires_delta=expires)
 
     # 4. Redirect về Frontend (index.html) kèm theo token trên URL
     frontend_url = f"/?token={access_token}&email={user.email}&role={user.role}"
     return RedirectResponse(url=frontend_url)
+
+INTERNAL_API_KEY = os.getenv("INTERNAL_API_KEY", "internal-dev-key")
+
+
+async def require_internal(x_internal_key: str = Header(default="")):
+    if not hmac.compare_digest(x_internal_key.encode(), INTERNAL_API_KEY.encode()):
+        raise HTTPException(status_code=403, detail="Chỉ cho phép gọi nội bộ giữa các service")
+
+
+@app.get("/health")
+async def health():
+    return {"service": "user-service", "status": "ok"}
+
+
+# Kiểm tra phiên đăng nhập theo thời gian thực (bị khóa/xóa sẽ trả 401 ngay lập tức)
+@app.get("/user/session")
+async def check_session(current_user: User = Depends(get_current_user)):
+    return {"active": True, "email": current_user.email, "role": current_user.role}
+
+
+# API nội bộ cho product-service, order-service, payment-service kiểm tra trạng thái khóa/quyền
+@app.get("/internal/users/status", dependencies=[Depends(require_internal)])
+async def internal_user_status(email: str, db: AsyncSession = Depends(get_db)):
+    result = await db.execute(select(User).where(User.email == email))
+    user = result.scalars().first()
+    if not user:
+        return {"exists": False, "is_active": False, "role": None}
+    return {"exists": True, "is_active": bool(user.is_active), "role": user.role}
+
+
+# ====================================================================
+# Seed tài khoản Admin demo (bật bằng biến môi trường) + log + request-id
+# ====================================================================
+async def seed_demo_data():
+    admin_email = os.getenv("SEED_ADMIN_EMAIL")
+    admin_password = os.getenv("SEED_ADMIN_PASSWORD")
+    async with SessionLocal() as db:
+        if admin_email and admin_password:
+            found = (await db.execute(select(User).where(User.email == admin_email))).scalars().first()
+            if not found:
+                db.add(User(email=admin_email, username="admin", hashed_password=get_password_hash(admin_password),
+                            role="admin", is_active=True))
+                await db.commit()
+
+
+@app.middleware("http")
+async def request_context(request: Request, call_next):
+    rid = request.headers.get("x-request-id") or uuid.uuid4().hex
+    started = time.perf_counter()
+    response = await call_next(request)
+    response.headers["X-Request-ID"] = rid
+    if request.url.path not in ("/health", "/user/session", "/internal/users/status"):
+        logger.info("request_id=%s %s %s -> %s (%.1f ms)", rid, request.method, request.url.path,
+                    response.status_code, (time.perf_counter() - started) * 1000)
+    return response
+
 
 app.mount("/", StaticFiles(directory="frontend", html=True), name="frontend")

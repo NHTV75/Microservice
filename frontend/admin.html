@@ -63,6 +63,7 @@
         <div class="menu-item active" onclick="switchTab('tab-users', this)">👥 Quản lý Tài khoản</div>
         <div class="menu-item" onclick="switchTab('tab-products', this)">📦 Quản lý Sản phẩm</div>
         <div class="menu-item" onclick="switchTab('tab-orders', this)">🛒 Quản lý Đơn hàng</div>
+        <div class="menu-item" onclick="switchTab('tab-payments', this)">💳 Thanh toán & Ví</div>
         <div class="menu-item" onclick="switchTab('tab-stats', this)">📊 Thống kê Doanh thu</div>
         <div class="logout-btn" onclick="logout()">Đăng xuất</div>
     </div>
@@ -113,23 +114,16 @@
                     <tr>
                         <th>Mã SP</th>
                         <th>Tên Sản phẩm</th>
+                        <th>Danh mục</th>
+                        <th>Size</th>
                         <th>Giá bán</th>
                         <th>Tồn kho</th>
+                        <th>Trạng thái</th>
                         <th>Hành động</th>
                     </tr>
                 </thead>
                 <tbody id="products-table-body">
-                    <!-- Dữ liệu sẽ được render bằng JS qua API -->
-                    <tr>
-                        <td>SP001</td>
-                        <td>Áo thun nam cao cấp</td>
-                        <td>250,000 VNĐ</td>
-                        <td>150</td>
-                        <td>
-                            <button class="action-btn btn-edit">Sửa</button>
-                            <button class="action-btn btn-delete">Xóa</button>
-                        </td>
-                    </tr>
+                    <!-- Dữ liệu sẽ được render bằng JS qua product-service -->
                 </tbody>
             </table>
         </div>
@@ -139,6 +133,7 @@
             <div class="tab-header">
                 <h3>Tổng quan Doanh thu (7 Ngày qua)</h3>
             </div>
+            <p id="stats-summary" style="color:#555"></p>
             <div class="chart-container">
                 <canvas id="revenueChart"></canvas>
             </div>
@@ -149,21 +144,113 @@
         <div id="tab-orders" class="tab-content">
             <div class="tab-header">
                 <h3>Danh sách Đơn hàng</h3>
+                <div>
+                    <select id="order-status-filter" onchange="loadOrders()" style="padding:8px;border-radius:4px;border:1px solid #ccc">
+                        <option value="">Tất cả trạng thái</option>
+                        <option>Chờ thanh toán</option><option>Chờ xác nhận</option><option>Đang giao</option><option>Hoàn thành</option><option>Đã hủy</option>
+                    </select>
+                    <button class="btn-add" style="background:#3498db" onclick="loadOrders()">↻ Tải lại</button>
+                </div>
             </div>
             <table>
                 <thead>
                     <tr>
                         <th>Mã ĐH</th>
-                        <th>Mã KH (User ID)</th>
+                        <th>Khách hàng</th>
+                        <th>Sản phẩm</th>
                         <th>Tổng tiền</th>
+                        <th>Thanh toán</th>
                         <th>Ngày đặt</th>
                         <th>Trạng thái</th>
                         <th>Hành động</th>
                     </tr>
                 </thead>
-                <tbody id="orders-table-body">
-                    <!-- Dữ liệu sẽ được render bằng JS -->
-                </tbody>
+                <tbody id="orders-table-body"></tbody>
+            </table>
+        </div>
+
+        <!-- TAB: THANH TOÁN & VÍ (payment-service) -->
+        <div id="tab-payments" class="tab-content">
+            <!-- 1. CẤU HÌNH MÃ QR NẠP TIỀN -->
+            <div class="tab-header">
+                <h3>1. Mã QR nhận tiền nạp ví</h3>
+            </div>
+            <div style="display:flex;gap:24px;flex-wrap:wrap;background:#fafafa;border:1px solid #eee;border-radius:6px;padding:18px;margin-bottom:28px">
+                <div style="flex:0 0 220px;text-align:center">
+                    <div id="admin-qr-preview" style="width:200px;height:200px;margin:0 auto 10px;border:1px dashed #ccc;border-radius:6px;background:white;display:flex;align-items:center;justify-content:center;color:#999;font-size:13px;overflow:hidden">Chưa có ảnh QR</div>
+                    <input type="file" id="qr-file-input" accept="image/*" onchange="onSelectQrFile(this)" style="width:100%;font-size:12px">
+                    <div style="font-size:11px;color:#888;margin-top:4px">Chọn ảnh QR từ máy (tối đa 2MB)</div>
+                </div>
+                <div style="flex:1;min-width:260px">
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+                        <div class="input-group" style="margin-bottom:8px">
+                            <label>Tên ngân hàng / Ví:</label>
+                            <input type="text" id="qr-bank" placeholder="VD: Vietcombank / MoMo">
+                        </div>
+                        <div class="input-group" style="margin-bottom:8px">
+                            <label>Số tài khoản:</label>
+                            <input type="text" id="qr-account" placeholder="VD: 0123456789">
+                        </div>
+                        <div class="input-group" style="margin-bottom:8px">
+                            <label>Chủ tài khoản:</label>
+                            <input type="text" id="qr-owner" placeholder="VD: NGUYEN VAN A">
+                        </div>
+                        <div class="input-group" style="margin-bottom:8px">
+                            <label>Hoặc dán URL ảnh QR:</label>
+                            <input type="text" id="qr-url" placeholder="https://... (tùy chọn nếu không tải file)" oninput="onInputQrUrl(this.value)">
+                        </div>
+                    </div>
+                    <div class="input-group" style="margin-bottom:10px">
+                        <label>Hướng dẫn chuyển khoản cho khách:</label>
+                        <input type="text" id="qr-note" placeholder="VD: Ghi đúng mã yêu cầu NAP... ở nội dung chuyển khoản">
+                    </div>
+                    <button class="btn-add" onclick="saveQrConfig()">💾 Lưu mã QR nạp tiền</button>
+                    <span id="qr-save-status" style="margin-left:10px;font-size:13px;color:#27ae60"></span>
+                </div>
+            </div>
+
+            <!-- 2. YÊU CẦU NẠP TIỀN CHỜ DUYỆT -->
+            <div class="tab-header">
+                <h3>2. Yêu cầu nạp tiền từ khách hàng</h3>
+                <div>
+                    <select id="topup-status-filter" onchange="loadPayments()" style="padding:8px;border-radius:4px;border:1px solid #ccc">
+                        <option value="Pending" selected>Chờ duyệt</option>
+                        <option value="Approved">Đã duyệt</option>
+                        <option value="Rejected">Đã từ chối</option>
+                        <option value="">Tất cả</option>
+                    </select>
+                    <button class="btn-add" style="background:#3498db" onclick="loadPayments()">↻ Tải lại</button>
+                </div>
+            </div>
+            <table style="margin-bottom:30px">
+                <thead><tr><th>Mã yêu cầu</th><th>Khách hàng</th><th>Số tiền</th><th>Ghi chú</th><th>Thời gian</th><th>Trạng thái</th><th>Hành động</th></tr></thead>
+                <tbody id="topup-requests-body"></tbody>
+            </table>
+
+            <!-- 3. GIAO DỊCH THANH TOÁN -->
+            <div class="tab-header">
+                <h3>3. Giao dịch thanh toán đơn hàng</h3>
+                <div>
+                    <select id="payment-status-filter" onchange="loadPayments()" style="padding:8px;border-radius:4px;border:1px solid #ccc">
+                        <option value="">Tất cả</option>
+                        <option value="AwaitingOtp">Chờ OTP</option><option value="Pending">Chờ thu COD</option>
+                        <option value="Succeeded">Thành công</option><option value="Failed">Thất bại</option>
+                        <option value="Cancelled">Đã hủy</option><option value="Refunded">Đã hoàn tiền</option>
+                    </select>
+                </div>
+            </div>
+            <table>
+                <thead><tr><th>Mã GD</th><th>Đơn</th><th>Khách hàng</th><th>Phương thức</th><th>Số tiền</th><th>Trạng thái</th><th>Thời gian</th></tr></thead>
+                <tbody id="payments-table-body"></tbody>
+            </table>
+
+            <!-- 4. VÍ KHÁCH HÀNG -->
+            <div class="tab-header" style="margin-top:30px">
+                <h3>4. Danh sách ví khách hàng</h3>
+            </div>
+            <table>
+                <thead><tr><th>Email</th><th>Số dư</th><th>Cập nhật</th></tr></thead>
+                <tbody id="wallets-table-body"></tbody>
             </table>
         </div>
 
@@ -182,12 +269,37 @@
                 <input type="text" id="modal-name" placeholder="Nhập tên sản phẩm">
             </div>
             <div class="input-group">
+                <label>Danh mục:</label>
+                <input type="text" id="modal-category" list="category-suggestions" placeholder="VD: Giày sân cỏ nhân tạo, Quần áo bóng đá...">
+                <datalist id="category-suggestions">
+                    <option value="Giày sân cỏ nhân tạo">
+                    <option value="Quần áo bóng đá">
+                    <option value="Trái bóng">
+                    <option value="Balo - Vớ - Lót giày">
+                </datalist>
+            </div>
+            <div class="input-group">
+                <label>Mô tả:</label>
+                <input type="text" id="modal-description" placeholder="Mô tả ngắn về sản phẩm">
+            </div>
+            <div class="input-group">
+                <label>Kích thước (sizes, cách nhau bởi dấu phẩy):</label>
+                <input type="text" id="modal-sizes" placeholder="VD: 39, 40, 41, 42 hoặc S, M, L, XL">
+            </div>
+            <div class="input-group">
+                <label>URL ảnh sản phẩm:</label>
+                <input type="text" id="modal-image" placeholder="https://...">
+            </div>
+            <div class="input-group">
                 <label>Giá bán (VNĐ):</label>
-                <input type="number" id="modal-price" placeholder="Ví dụ: 250000">
+                <input type="number" id="modal-price" min="0" placeholder="Ví dụ: 250000">
             </div>
             <div class="input-group">
                 <label>Tồn kho (Số lượng):</label>
-                <input type="number" id="modal-stock" placeholder="Ví dụ: 100">
+                <input type="number" id="modal-stock" min="0" placeholder="Ví dụ: 100">
+            </div>
+            <div class="input-group">
+                <label><input type="checkbox" id="modal-active" checked style="width:auto;margin-right:6px">Đang kinh doanh</label>
             </div>
             
             <div class="modal-actions">
@@ -235,13 +347,14 @@
     </div>
 
     
+    <script src="js/api.js"></script>
     <script>
         // 1. KIỂM TRA QUYỀN TRUY CẬP (Kế thừa từ code cũ)
         const token = localStorage.getItem('ecommerce_token');
         if (!token) window.location.href = 'index.html';
 
         // Gọi API xác thực Admin ngay khi load trang
-        fetch('http://127.0.0.1:8000/admin/dashboard', {
+        fetch(API.USER + '/admin/dashboard', {
             method: 'GET',
             headers: { 'Authorization': `Bearer ${token}` }
         })
@@ -269,13 +382,14 @@
             if (tabId === 'tab-users') loadUsers();
             if (tabId === 'tab-products') loadProducts();
             if (tabId === 'tab-orders') loadOrders();
+            if (tabId === 'tab-payments') loadPayments();
             if (tabId === 'tab-stats') loadStatistics();
         }
 
         // 3. CÁC HÀM GỌI API 
         // Tài khoản
         function loadUsers() {
-            fetch('http://127.0.0.1:8000/admin/users', {
+            fetch(API.USER + '/admin/users', {
                 method: 'GET',
                 headers: { 'Authorization': `Bearer ${token}` }
             })
@@ -343,7 +457,7 @@
 
             let payload = {};
             let method = id ? 'PUT' : 'POST';
-            let url = id ? `http://127.0.0.1:8000/admin/users/${id}` : 'http://127.0.0.1:8000/admin/users';
+            let url = id ? `${API.USER}/admin/users/${id}` : API.USER + '/admin/users';
 
             if (!id) {
                 // --- BẮT ĐẦU PHẦN KIỂM TRA (VALIDATE) KHI THÊM MỚI ---
@@ -395,7 +509,7 @@
         function deleteUser(userId) {
             if (!confirm("Cảnh báo: Bạn có chắc chắn muốn xóa tài khoản này không?")) return;
 
-            fetch(`http://127.0.0.1:8000/admin/users/${userId}`, {
+            fetch(`${API.USER}/admin/users/${userId}`, {
                 method: 'DELETE',
                 headers: { 'Authorization': `Bearer ${token}` }
             })
@@ -410,204 +524,326 @@
             });
         }
 
-        // Sản phẩm
-        function loadProducts() {
-            fetch('http://127.0.0.1:8000/admin/products', {
-                method: 'GET',
-                headers: { 'Authorization': `Bearer ${token}` }
-            })
-            .then(response => response.json())
-            .then(data => {
-                const tbody = document.getElementById('products-table-body');
-                tbody.innerHTML = ''; 
-                
-                data.forEach(product => {
-                    // Định dạng giá tiền Việt Nam
-                    const formattedPrice = new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(product.price);
-                    
-                    tbody.innerHTML += `
-                        <tr>
-                            <td>SP00${product.id}</td>
-                            <td>${product.name}</td>
-                            <td>${formattedPrice}</td>
-                            <td>${product.stock}</td>
-                            <td>
-                                <button class="action-btn btn-edit" onclick="openModalForEdit(${product.id}, '${product.name}', ${product.price}, ${product.stock})">Sửa</button>
-                                <button class="action-btn btn-delete" onclick="deleteProduct(${product.id})">Xóa</button>
-                            </td>
-                        </tr>
-                    `;
-                });
-            })
-            .catch(error => console.error("Lỗi tải sản phẩm:", error));
+        // --- QUẢN LÝ SẢN PHẨM (product-service) ---
+        let adminProductsCache = [];
+
+        async function loadProducts() {
+            const tbody = document.getElementById('products-table-body');
+            tbody.innerHTML = '<tr><td colspan="8">Đang tải...</td></tr>';
+            try {
+                adminProductsCache = await apiFetch(`${API.PRODUCT}/products`);
+                if (!adminProductsCache.length) {
+                    tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;color:#888">Chưa có sản phẩm nào</td></tr>';
+                    return;
+                }
+                tbody.innerHTML = adminProductsCache.map(p => `
+                    <tr style="${p.is_active ? '' : 'opacity:0.6;background:#fafafa'}">
+                        <td>SP${String(p.id).padStart(3, '0')}</td>
+                        <td><strong>${escapeHtml(p.name)}</strong>${p.description ? `<div style="font-size:12px;color:#888">${escapeHtml(p.description)}</div>` : ''}</td>
+                        <td>${escapeHtml(p.category || 'General')}</td>
+                        <td style="font-size:12px">${escapeHtml(p.sizes || '-')}</td>
+                        <td><strong>${fmtVND(p.price)}</strong></td>
+                        <td>${p.stock}</td>
+                        <td><span style="color:${p.is_active ? '#27ae60' : '#e74c3c'};font-weight:600">${p.is_active ? 'Đang bán' : 'Ngừng bán'}</span></td>
+                        <td>
+                            <button class="action-btn btn-edit" onclick="openModalForEdit(${p.id})">Sửa</button>
+                            ${p.is_active
+                                ? `<button class="action-btn btn-delete" onclick="deleteProduct(${p.id})">Ngừng bán</button>`
+                                : `<button class="action-btn" style="background:#27ae60" onclick="restoreProduct(${p.id})">Mở bán lại</button>`}
+                        </td>
+                    </tr>`).join('');
+            } catch (e) {
+                tbody.innerHTML = `<tr><td colspan="8" style="color:#e74c3c">${escapeHtml(e.message)}</td></tr>`;
+            }
         }
 
-        // --- LOGIC QUẢN LÝ FORM SẢN PHẨM ---
-
-        // Mở form để Thêm mới (Xóa trắng dữ liệu cũ)
         function openModalForAdd() {
             document.getElementById('modal-title').innerText = "Thêm Sản phẩm mới";
             document.getElementById('modal-id').value = "";
             document.getElementById('modal-name').value = "";
+            document.getElementById('modal-category').value = "General";
+            document.getElementById('modal-description').value = "";
+            document.getElementById('modal-sizes').value = "";
+            document.getElementById('modal-image').value = "";
             document.getElementById('modal-price').value = "";
             document.getElementById('modal-stock').value = "";
+            document.getElementById('modal-active').checked = true;
             document.getElementById('product-modal').classList.add('active');
         }
 
-        // Mở form để Sửa (Điền sẵn dữ liệu cũ)
-        function openModalForEdit(id, name, price, stock) {
+        function openModalForEdit(id) {
+            const p = adminProductsCache.find(x => x.id === id);
+            if (!p) return;
             document.getElementById('modal-title').innerText = "Chỉnh sửa Sản phẩm";
-            document.getElementById('modal-id').value = id;
-            document.getElementById('modal-name').value = name;
-            document.getElementById('modal-price').value = price;
-            document.getElementById('modal-stock').value = stock;
+            document.getElementById('modal-id').value = p.id;
+            document.getElementById('modal-name').value = p.name || "";
+            document.getElementById('modal-category').value = p.category || "General";
+            document.getElementById('modal-description').value = p.description || "";
+            document.getElementById('modal-sizes').value = p.sizes || "";
+            document.getElementById('modal-image').value = p.image_url || "";
+            document.getElementById('modal-price').value = p.price;
+            document.getElementById('modal-stock').value = p.stock;
+            document.getElementById('modal-active').checked = !!p.is_active;
             document.getElementById('product-modal').classList.add('active');
         }
 
-        // Đóng form
         function closeModal() {
             document.getElementById('product-modal').classList.remove('active');
         }
 
-        // Xử lý nút Lưu (Tự động biết là đang Thêm hay Sửa dựa vào modal-id)
-        function saveProduct() {
+        async function saveProduct() {
             const id = document.getElementById('modal-id').value;
-            const name = document.getElementById('modal-name').value;
+            const name = document.getElementById('modal-name').value.trim();
             const price = document.getElementById('modal-price').value;
             const stock = document.getElementById('modal-stock').value;
-
-            if (!name || !price || !stock) {
-                alert("Vui lòng điền đầy đủ thông tin!");
-                return;
-            }
+            if (!name || price === '' || stock === '') return alert("Vui lòng điền tên, giá bán và tồn kho!");
 
             const payload = {
-                name: name,
-                price: parseInt(price),
-                stock: parseInt(stock)
+                name,
+                category: document.getElementById('modal-category').value.trim() || "General",
+                description: document.getElementById('modal-description').value.trim(),
+                sizes: document.getElementById('modal-sizes').value.trim(),
+                image_url: document.getElementById('modal-image').value.trim(),
+                price: parseFloat(price),
+                stock: parseInt(stock, 10),
+                is_active: document.getElementById('modal-active').checked
             };
-
-            // Nếu không có ID -> Thêm mới (POST). Nếu có ID -> Sửa (PUT)
             const method = id ? 'PUT' : 'POST';
-            const url = id ? `http://127.0.0.1:8000/admin/products/${id}` : 'http://127.0.0.1:8000/admin/products';
-
-            fetch(url, {
-                method: method,
-                headers: { 
-                    'Authorization': `Bearer ${token}`,
-                    'Content-Type': 'application/json' 
-                },
-                body: JSON.stringify(payload)
-            })
-            .then(response => {
-                if (response.ok) {
-                    alert("Lưu dữ liệu thành công!");
-                    closeModal();
-                    loadProducts(); // Tải lại bảng dữ liệu
-                } else {
-                    alert("Đã xảy ra lỗi khi lưu!");
-                }
-            });
+            const url = id ? `${API.PRODUCT}/products/${id}` : `${API.PRODUCT}/products`;
+            try {
+                await apiFetch(url, { method, body: payload });
+                closeModal();
+                loadProducts();
+            } catch (e) { alert(e.message); }
         }
 
-        function deleteProduct(productId) {
-            if (!confirm("Bạn có chắc chắn muốn xóa sản phẩm này không?")) return; // Hỏi lại trước khi xóa
-
-            fetch(`http://127.0.0.1:8000/admin/products/${productId}`, {
-                method: 'DELETE',
-                headers: { 'Authorization': `Bearer ${token}` }
-            })
-            .then(response => {
-                if (response.ok) {
-                    alert("Xóa thành công!");
-                    loadProducts(); // Tải lại bảng ngay lập tức để cập nhật giao diện
-                } else {
-                    alert("Lỗi khi xóa sản phẩm!");
-                }
-            });
+        async function deleteProduct(productId) {
+            if (!confirm("Ngừng kinh doanh sản phẩm này (Soft Delete)?")) return;
+            try {
+                await apiFetch(`${API.PRODUCT}/products/${productId}`, { method: 'DELETE' });
+                loadProducts();
+            } catch (e) { alert(e.message); }
         }
 
-        // --- LOGIC QUẢN LÝ ĐƠN HÀNG ---
+        async function restoreProduct(productId) {
+            try {
+                await apiFetch(`${API.PRODUCT}/products/${productId}`, { method: 'PUT', body: { is_active: true } });
+                loadProducts();
+            } catch (e) { alert(e.message); }
+        }
 
-        function loadOrders() {
-            fetch('http://127.0.0.1:8000/admin/orders', {
-                method: 'GET',
-                headers: { 'Authorization': `Bearer ${token}` }
-            })
-            .then(response => response.json())
-            .then(data => {
-                const tbody = document.getElementById('orders-table-body');
-                tbody.innerHTML = ''; 
-                
-                data.forEach(order => {
-                    const formattedPrice = new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(order.total_amount);
-                    const dateObj = new Date(order.created_date);
-                    const formattedDate = dateObj.toLocaleDateString('vi-VN') + " " + dateObj.toLocaleTimeString('vi-VN');
-                    
-                    // Đổi màu text theo trạng thái cho đẹp
-                    let statusColor = "black";
-                    if(order.status === "Đang giao") statusColor = "#3498db";
-                    if(order.status === "Hoàn thành") statusColor = "#27ae60";
-                    if(order.status === "Đã hủy") statusColor = "#e74c3c";
+        // --- LOGIC QUẢN LÝ ĐƠN HÀNG (order-service) ---
+        async function loadOrders() {
+            const tbody = document.getElementById('orders-table-body');
+            const filter = document.getElementById('order-status-filter').value;
+            tbody.innerHTML = '<tr><td colspan="8">Đang tải...</td></tr>';
+            try {
+                const q = filter ? `?status=${encodeURIComponent(filter)}` : '';
+                const orders = await apiFetch(`${API.ORDER}/api/orders/admin${q}`);
+                if (!orders.length) { tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;color:#888">Chưa có đơn hàng</td></tr>'; return; }
+                tbody.innerHTML = orders.map(o => `
+                    <tr>
+                        <td><strong>DH${String(o.id).padStart(5, '0')}</strong></td>
+                        <td>${escapeHtml(o.userEmail)}<div style="font-size:12px;color:#888">${escapeHtml(o.shippingAddress)}</div></td>
+                        <td style="font-size:13px">${o.items.map(i => `${escapeHtml(i.productName)}${i.size ? ` <strong>(Size ${escapeHtml(i.size)})</strong>` : ''} x${i.quantity}`).join('<br>')}</td>
+                        <td><strong>${fmtVND(o.totalAmount)}</strong></td>
+                        <td style="font-size:13px">${o.paymentMethod || '-'}<br><span style="color:#888">${PAYMENT_STATE_TEXT[o.paymentState] || o.paymentState}</span>
+                            ${o.compensationPending ? '<br><span style="color:#e67e22">⚠ Đang bù trừ</span>' : ''}</td>
+                        <td style="font-size:13px">${fmtDate(o.createdDate)}</td>
+                        <td>${statusBadge(o.status)}${o.cancelReason ? `<div style="font-size:12px;color:#888">${escapeHtml(o.cancelReason)}</div>` : ''}</td>
+                        <td>
+                            ${o.nextStatuses.length ? `
+                                <select id="next-${o.id}" style="padding:5px;border-radius:3px;border:1px solid #ccc">
+                                    ${o.nextStatuses.map(s => `<option value="${s}">${s}</option>`).join('')}
+                                </select>
+                                <button class="action-btn" style="background:#f39c12" onclick="changeOrderStatus(${o.id})">Cập nhật</button>`
+                            : '<span style="color:#aaa;font-size:12px">Kết thúc</span>'}
+                        </td>
+                    </tr>`).join('');
+            } catch (e) {
+                tbody.innerHTML = `<tr><td colspan="8" style="color:#e74c3c">${escapeHtml(e.message)}</td></tr>`;
+            }
+        }
 
-                    tbody.innerHTML += `
-                        <tr>
-                            <td>DH00${order.id}</td>
-                            <td>${order.user_id}</td>
-                            <td>${formattedPrice}</td>
-                            <td>${formattedDate}</td>
-                            <td><strong style="color: ${statusColor}">${order.status}</strong></td>
-                            <td>
-                                <button class="action-btn btn-edit" style="background:#f39c12" onclick="changeOrderStatus(${order.id}, '${order.status}')">Đổi Trạng thái</button>
-                            </td>
-                        </tr>
-                    `;
+        async function changeOrderStatus(orderId) {
+            const newStatus = document.getElementById(`next-${orderId}`).value;
+            const warn = newStatus === 'Đã hủy' ? '\nHàng sẽ được trả về kho và tiền (nếu đã thanh toán) sẽ được hoàn về ví khách.' : '';
+            if (!confirm(`Chuyển đơn DH${String(orderId).padStart(5, '0')} sang "${newStatus}"?${warn}`)) return;
+            try {
+                await apiFetch(`${API.ORDER}/api/orders/admin/${orderId}/status`, { method: 'PUT', body: { status: newStatus } });
+            } catch (e) { alert(e.message); }
+            loadOrders();
+        }
+
+        // --- THANH TOÁN, QR NẠP TIỀN & VÍ (payment-service) ---
+        let adminQrImageData = '';
+
+        function renderAdminQrPreview(src) {
+            const box = document.getElementById('admin-qr-preview');
+            if (!src) { box.textContent = 'Chưa có ảnh QR'; return; }
+            box.innerHTML = `<img src="${escapeHtml(src)}" style="max-width:100%;max-height:100%;object-fit:contain">`;
+        }
+
+        function onSelectQrFile(input) {
+            const file = input.files && input.files[0];
+            if (!file) return;
+            if (file.size > 2 * 1024 * 1024) {
+                alert('Ảnh QR vượt quá 2MB, vui lòng chọn ảnh nhỏ hơn!');
+                input.value = '';
+                return;
+            }
+            const reader = new FileReader();
+            reader.onload = e => {
+                adminQrImageData = e.target.result;
+                document.getElementById('qr-url').value = '';
+                renderAdminQrPreview(adminQrImageData);
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function onInputQrUrl(val) {
+            const v = val.trim();
+            if (v) {
+                adminQrImageData = v;
+                document.getElementById('qr-file-input').value = '';
+                renderAdminQrPreview(v);
+            }
+        }
+
+        async function saveQrConfig() {
+            const statusEl = document.getElementById('qr-save-status');
+            statusEl.textContent = '';
+            const qrImageData = adminQrImageData || document.getElementById('qr-url').value.trim();
+            if (!qrImageData) return alert('Vui lòng chọn file ảnh QR hoặc dán URL ảnh!');
+            try {
+                await apiFetch(`${API.PAYMENT}/api/payments/admin/topup/qr`, {
+                    method: 'PUT',
+                    body: {
+                        qrImageData,
+                        bankName: document.getElementById('qr-bank').value.trim(),
+                        accountNumber: document.getElementById('qr-account').value.trim(),
+                        accountName: document.getElementById('qr-owner').value.trim(),
+                        note: document.getElementById('qr-note').value.trim()
+                    }
                 });
-            })
-            .catch(error => console.error("Lỗi tải đơn hàng:", error));
+                statusEl.textContent = '✅ Đã lưu mã QR!';
+                setTimeout(() => { statusEl.textContent = ''; }, 3000);
+            } catch (e) { alert(e.message); }
         }
 
-        function changeOrderStatus(orderId, currentStatus) {
-            // Cho Admin chọn trạng thái mới
-            const newStatus = prompt("Nhập trạng thái mới (Chờ xác nhận / Đang giao / Hoàn thành / Đã hủy):", currentStatus);
-            
-            if (!newStatus || newStatus === currentStatus) return;
+        const TOPUP_STATUS_LABEL = {
+            Pending: '<strong style="color:#e67e22">Chờ duyệt</strong>',
+            Approved: '<strong style="color:#27ae60">Đã duyệt</strong>',
+            Rejected: '<strong style="color:#e74c3c">Từ chối</strong>'
+        };
 
-            fetch(`http://127.0.0.1:8000/admin/orders/${orderId}/status`, {
-                method: 'PUT',
-                headers: { 
-                    'Authorization': `Bearer ${token}`,
-                    'Content-Type': 'application/json' 
-                },
-                body: JSON.stringify({ status: newStatus })
-            })
-            .then(response => {
-                if (response.ok) {
-                    alert("Đã cập nhật trạng thái đơn hàng!");
-                    loadOrders(); // Tải lại bảng
-                } else {
-                    alert("Lỗi khi cập nhật trạng thái!");
+        async function loadPayments() {
+            const filter = document.getElementById('payment-status-filter').value;
+            const topupFilter = document.getElementById('topup-status-filter').value;
+            const tbody = document.getElementById('payments-table-body');
+            const wbody = document.getElementById('wallets-table-body');
+            const rbody = document.getElementById('topup-requests-body');
+            rbody.innerHTML = '<tr><td colspan="7">Đang tải...</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="7">Đang tải...</td></tr>';
+            try {
+                const [qr, topups, payments, wallets] = await Promise.all([
+                    apiFetch(`${API.PAYMENT}/api/payments/topup/qr`),
+                    apiFetch(`${API.PAYMENT}/api/payments/admin/topup-requests${topupFilter ? '?status=' + topupFilter : ''}`),
+                    apiFetch(`${API.PAYMENT}/api/payments/admin${filter ? '?status=' + filter : ''}`),
+                    apiFetch(`${API.PAYMENT}/api/payments/admin/wallets`)
+                ]);
+
+                if (qr && qr.configured) {
+                    adminQrImageData = qr.qrImageData;
+                    renderAdminQrPreview(qr.qrImageData);
+                    document.getElementById('qr-bank').value = qr.bankName || '';
+                    document.getElementById('qr-account').value = qr.accountNumber || '';
+                    document.getElementById('qr-owner').value = qr.accountName || '';
+                    document.getElementById('qr-note').value = qr.note || '';
+                    if (!qr.qrImageData.startsWith('data:')) document.getElementById('qr-url').value = qr.qrImageData;
                 }
-            });
+
+                rbody.innerHTML = topups.length ? topups.map(r => `
+                    <tr>
+                        <td><code style="font-size:12px">${escapeHtml(r.requestCode)}</code></td>
+                        <td>${escapeHtml(r.userEmail)}</td>
+                        <td><strong style="color:#27ae60">${fmtVND(r.amount)}</strong></td>
+                        <td style="font-size:12px;color:#666">${escapeHtml(r.userNote || '-')}${r.adminNote ? `<br>Admin: ${escapeHtml(r.adminNote)}` : ''}</td>
+                        <td style="font-size:13px">${fmtDate(r.createdAt)}</td>
+                        <td>${TOPUP_STATUS_LABEL[r.status] || r.status}</td>
+                        <td>
+                            ${r.status === 'Pending' ? `
+                                <button class="action-btn" style="background:#27ae60" onclick="approveTopUp(${r.id}, '${escapeHtml(r.requestCode)}', ${r.amount})">✓ Xác nhận</button>
+                                <button class="action-btn btn-delete" onclick="rejectTopUp(${r.id}, '${escapeHtml(r.requestCode)}')">✕ Từ chối</button>`
+                            : `<span style="color:#aaa;font-size:12px">${r.reviewedBy ? escapeHtml(r.reviewedBy) : 'Đã xử lý'}</span>`}
+                        </td>
+                    </tr>`).join('')
+                    : '<tr><td colspan="7" style="text-align:center;color:#888">Không có yêu cầu nạp tiền nào</td></tr>';
+
+                tbody.innerHTML = payments.length ? payments.map(p => `
+                    <tr>
+                        <td><code style="font-size:12px">${escapeHtml(p.transactionCode)}</code></td>
+                        <td>DH${String(p.orderId).padStart(5, '0')}</td>
+                        <td>${escapeHtml(p.userEmail)}</td>
+                        <td>${p.method}</td>
+                        <td><strong>${fmtVND(p.amount)}</strong></td>
+                        <td>${PAYMENT_STATUS_TEXT[p.status] || p.status}${p.failureReason ? `<div style="font-size:12px;color:#888">${escapeHtml(p.failureReason)}</div>` : ''}</td>
+                        <td style="font-size:13px">${fmtDate(p.createdAt)}</td>
+                    </tr>`).join('') : '<tr><td colspan="7" style="text-align:center;color:#888">Chưa có giao dịch</td></tr>';
+
+                wbody.innerHTML = wallets.length ? wallets.map(w => `
+                    <tr><td>${escapeHtml(w.userEmail)}</td><td><strong>${fmtVND(w.balance)}</strong></td><td style="font-size:13px">${fmtDate(w.updatedAt)}</td></tr>`).join('')
+                    : '<tr><td colspan="3" style="text-align:center;color:#888">Chưa có ví</td></tr>';
+            } catch (e) {
+                rbody.innerHTML = `<tr><td colspan="7" style="color:#e74c3c">${escapeHtml(e.message)}</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="7" style="color:#e74c3c">${escapeHtml(e.message)}</td></tr>`;
+            }
+        }
+
+        async function approveTopUp(id, code, amount) {
+            if (!confirm(`Xác nhận đã nhận chuyển khoản ${fmtVND(amount)} cho yêu cầu ${code} và cộng tiền vào ví khách?`)) return;
+            try {
+                await apiFetch(`${API.PAYMENT}/api/payments/admin/topup-requests/${id}/approve`, { method: 'POST', body: {} });
+                alert(`Đã duyệt yêu cầu ${code} và cộng ${fmtVND(amount)} vào ví khách!`);
+                loadPayments();
+            } catch (e) { alert(e.message); }
+        }
+
+        async function rejectTopUp(id, code) {
+            const reason = prompt(`Nhập lý do từ chối yêu cầu ${code}:`, 'Chưa nhận được chuyển khoản');
+            if (reason === null) return;
+            try {
+                await apiFetch(`${API.PAYMENT}/api/payments/admin/topup-requests/${id}/reject`, {
+                    method: 'POST', body: { adminNote: reason }
+                });
+                alert(`Đã từ chối yêu cầu ${code}.`);
+                loadPayments();
+            } catch (e) { alert(e.message); }
         }
 
          // 4. KHỞI TẠO BIỂU ĐỒ CHART.JS
         let revenueChartInstance = null;
 
-        function loadStatistics() {
+        async function loadStatistics() {
             const ctx = document.getElementById('revenueChart').getContext('2d');
-            
-            // Hủy biểu đồ cũ nếu đã vẽ để tránh lỗi ghi đè (overlap)
-            if (revenueChartInstance) {
-                revenueChartInstance.destroy();
-            }
+            if (revenueChartInstance) revenueChartInstance.destroy();
 
-            // Dữ liệu giả lập (Sau này sẽ thay bằng dữ liệu fetch từ API GET /admin/statistics/revenue)
-            const labels_data = ['Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7', 'CN'];
-            const revenue_data = [1200000, 1900000, 3000000, 5000000, 2000000, 3000000, 4500000];
+            let stats;
+            try {
+                stats = await apiFetch(`${API.ORDER}/api/orders/admin/stats`);
+            } catch (e) {
+                document.getElementById('stats-summary').textContent = e.message;
+                return;
+            }
+            document.getElementById('stats-summary').innerHTML =
+                `Tổng doanh thu (đơn đã thanh toán): <strong>${fmtVND(stats.totalRevenue)}</strong> · Tổng số đơn: <strong>${stats.totalOrders}</strong> · ` +
+                Object.entries(stats.byStatus).map(([k, v]) => `${k}: ${v}`).join(' · ');
+
+            const labels_data = stats.last7Days.map(d => new Date(d.date).toLocaleDateString('vi-VN', { weekday: 'short', day: '2-digit', month: '2-digit' }));
+            const revenue_data = stats.last7Days.map(d => d.revenue);
 
             revenueChartInstance = new Chart(ctx, {
-                type: 'bar', // Có thể đổi thành 'line' (đường) hoặc 'pie' (tròn)
+                type: 'bar',
                 data: {
                     labels: labels_data,
                     datasets: [{
@@ -618,17 +854,9 @@
                         borderWidth: 1
                     }]
                 },
-                options: {
-                    responsive: true,
-                    scales: {
-                        y: { beginAtZero: true }
-                    }
-                }
+                options: { responsive: true, scales: { y: { beginAtZero: true } } }
             });
         }
-
-        // Tải biểu đồ lần đầu nếu tab thống kê được đặt làm mặc định
-        // loadStatistics();
 
         // 5. ĐĂNG XUẤT
         function logout() {

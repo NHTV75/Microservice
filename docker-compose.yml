@@ -1,0 +1,126 @@
+name: shop-microservices
+
+# Biến dùng chung - ghi đè bằng file .env (xem .env.example)
+x-secrets: &secrets
+  JWT_SECRET: ${JWT_SECRET:-super_secret_key_chu_de_lo_la_toang}
+  INTERNAL_API_KEY: ${INTERNAL_API_KEY:-internal-dev-key}
+
+services:
+  # ---------------- API Gateway (Nginx) ----------------
+  gateway:
+    image: nginx:1.27-alpine
+    container_name: gateway
+    ports:
+      - "8080:80"
+    volumes:
+      - ./gateway/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      user-service:
+        condition: service_healthy
+      product-service:
+        condition: service_healthy
+      order-service:
+        condition: service_started
+      payment-service:
+        condition: service_started
+    restart: unless-stopped
+
+  # ---------------- 1. user-service (Python / FastAPI) ----------------
+  user-service:
+    build: .
+    container_name: user-service
+    environment:
+      <<: *secrets
+      DATABASE_URL: sqlite+aiosqlite:////data/user_service.db
+      SESSION_SECRET: ${SESSION_SECRET:-mot_chuoi_bi_mat_bat_ky_cho_session}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      SMTP_HOST: mailpit
+      SMTP_PORT: "1025"
+      SMTP_FROM: no-reply@shop.local
+      SEED_ADMIN_EMAIL: ${SEED_ADMIN_EMAIL:-admin@shop.local}
+      SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD:-Admin@123}
+    volumes:
+      - user-data:/data
+    ports:
+      - "8000:8000"      # Swagger: http://localhost:8000/docs
+    restart: unless-stopped
+
+  # ---------------- 2. product-service (Python / FastAPI) ----------------
+  product-service:
+    build: ./product-service
+    container_name: product-service
+    environment:
+      <<: *secrets
+      DATABASE_URL: sqlite:////data/product_service.db
+      USER_SERVICE_URL: http://user-service:8000
+      SEED_DEMO_PRODUCTS: "true"
+    depends_on:
+      user-service:
+        condition: service_healthy
+    volumes:
+      - product-data:/data
+    ports:
+      - "8001:8001"      # Swagger: http://localhost:8001/docs
+    restart: unless-stopped
+
+  # ---------------- 3. order-service (C# / ASP.NET Core) ----------------
+  order-service:
+    build: ./OrderService
+    container_name: order-service
+    environment:
+      Jwt__Secret: ${JWT_SECRET:-super_secret_key_chu_de_lo_la_toang}
+      Internal__ApiKey: ${INTERNAL_API_KEY:-internal-dev-key}
+      Services__UserServiceUrl: http://user-service:8000
+      Services__ProductServiceUrl: http://product-service:8001
+      Services__PaymentServiceUrl: http://payment-service:8080
+      Maintenance__UnpaidOrderTimeoutMinutes: "15"
+    volumes:
+      - order-data:/data
+    ports:
+      - "5002:8080"      # Swagger: http://localhost:5002/swagger
+    depends_on:
+      user-service:
+        condition: service_healthy
+      product-service:
+        condition: service_healthy
+      payment-service:
+        condition: service_started
+    restart: unless-stopped
+
+  # ---------------- 4. payment-service (C# / ASP.NET Core) ----------------
+  payment-service:
+    build: ./PaymentService
+    container_name: payment-service
+    environment:
+      Jwt__Secret: ${JWT_SECRET:-super_secret_key_chu_de_lo_la_toang}
+      Internal__ApiKey: ${INTERNAL_API_KEY:-internal-dev-key}
+      Services__UserServiceUrl: http://user-service:8000
+      Smtp__Host: mailpit
+      Smtp__Port: "1025"
+      Smtp__From: payment@shop.local
+      Payment__InitialWalletBalance: "0"
+    volumes:
+      - payment-data:/data
+    ports:
+      - "5003:8080"      # Swagger: http://localhost:5003/swagger
+    depends_on:
+      user-service:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+    restart: unless-stopped
+
+  # ---------------- Mailpit: SMTP giả lập để xem email OTP ----------------
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: mailpit
+    ports:
+      - "8025:8025"      # Hộp thư web: http://localhost:8025
+    restart: unless-stopped
+
+volumes:
+  user-data:
+  product-data:
+  order-data:
+  payment-data:

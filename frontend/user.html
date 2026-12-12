@@ -79,7 +79,7 @@
 
     <!-- HEADER -->
     <div class="header">
-        <div class="logo">LOGO E-COMMERCE</div>
+        <a href="shop.html#products" class="logo" style="cursor:pointer">ShopMicro</a>
         <div class="search-bar">
             <input type="text" placeholder="Bạn đang tìm kiếm ...">
         </div>
@@ -92,7 +92,7 @@
                     <a href="#" onclick="logout()">Đăng xuất</a>
                 </div>
             </div>
-            <span class="account-icon">🛍️ <sup style="background: red; color: white; border-radius: 50%; padding: 2px 5px; font-size: 10px;">0</sup></span>
+            <a href="shop.html#products" class="account-icon" title="Cửa hàng">🛍️</a> <a href="shop.html#orders" style="font-size:14px;font-weight:600">Đơn hàng</a> <a href="shop.html#wallet" style="font-size:14px;font-weight:600">Ví</a>
         </div>
     </div>
 
@@ -106,7 +106,7 @@
             <h2>Tài khoản của bạn</h2>
             <div class="account-layout">
                 <div class="order-history">
-                    <p style="font-weight: bold; margin-top: 0;">Bạn chưa đặt mua sản phẩm.</p>
+                    <div id="recent-orders"><p style="font-weight: bold; margin-top: 0;">Đang tải đơn hàng...</p></div>
                 </div>
                 <div class="account-info">
                     <h3>Thông tin tài khoản</h3>
@@ -153,50 +153,33 @@
                 <input type="hidden" id="addr-id">
                 <div class="form-row">
                     <div class="form-group">
-                        <label>Họ</label>
+                        <label>Họ *</label>
                         <input type="text" id="addr-last-name" placeholder="Nhập Họ của bạn">
                     </div>
                     <div class="form-group">
-                        <label>Tên</label>
+                        <label>Tên *</label>
                         <input type="text" id="addr-first-name" placeholder="Nhập Tên của bạn">
                     </div>
                 </div>
-                
+
                 <div class="form-row">
                     <div class="form-group">
-                        <label>Công ty</label>
-                        <input type="text" id="addr-company" placeholder="Nhập Công ty">
+                        <label>Địa chỉ *</label>
+                        <input type="text" id="addr-line1" placeholder="Số nhà, tên đường, phường/xã, quận/huyện, tỉnh/thành phố">
                     </div>
                 </div>
 
                 <div class="form-row">
                     <div class="form-group">
-                        <label>Địa chỉ 1</label>
-                        <input type="text" id="addr-line1" placeholder="Địa chỉ 1">
+                        <label>Số điện thoại *</label>
+                        <input type="text" id="addr-phone" placeholder="Nhập số điện thoại nhận hàng">
                     </div>
                 </div>
 
                 <div class="form-row">
                     <div class="form-group">
-                        <label>Địa chỉ 2</label>
-                        <input type="text" id="addr-line2" placeholder="Địa chỉ 2">
-                    </div>
-                </div>
-
-                <div class="form-row">
-                    <div class="form-group">
-                        <label>Quốc gia</label>
-                        <select id="addr-country">
-                            <option value="">- Please Select --</option>
-                            <option value="VN">Việt Nam</option>
-                        </select>
-                    </div>
-                </div>
-
-                <div class="form-row">
-                    <div class="form-group">
-                        <label>Số điện thoại</label>
-                        <input type="text" id="addr-phone" placeholder="Số điện thoại">
+                        <label>Ghi chú</label>
+                        <input type="text" id="addr-note" placeholder="VD: Giao giờ hành chính, gọi trước khi giao...">
                     </div>
                 </div>
 
@@ -206,7 +189,7 @@
                 </div>
 
                 <div>
-                    <button class="btn-submit-form" onclick="saveAddress()">Thêm mới</button>
+                    <button class="btn-submit-form" id="addr-submit-btn" onclick="saveAddress()">Thêm mới</button>
                     <button class="btn-cancel" onclick="showScreen('address-list-screen', 'Trang chủ / Tài khoản / Địa chỉ')">Hủy</button>
                 </div>
             </div>
@@ -214,13 +197,14 @@
 
     </div>
 
+    <script src="js/api.js"></script>
     <script>
         // 1. KIỂM TRA ĐĂNG NHẬP VÀ LOAD DỮ LIỆU
         const token = localStorage.getItem('ecommerce_token');
         if (!token) window.location.href = 'index.html';
 
         // Gọi API lấy Email lúc đầu, sau đó kích hoạt tải địa chỉ
-        fetch('http://127.0.0.1:8000/user/profile', {
+        fetch(API.USER + '/user/profile', {
             method: 'GET',
             headers: { 'Authorization': `Bearer ${token}` }
         })
@@ -241,6 +225,27 @@
             document.getElementById('display-email').textContent = localStorage.getItem('user_email') || "Chưa xác định";
         });
 
+        // 1b. ĐƠN HÀNG GẦN ĐÂY (order-service)
+        async function loadRecentOrders() {
+            const box = document.getElementById('recent-orders');
+            try {
+                const orders = await apiFetch(`${API.ORDER}/api/orders/me`);
+                if (!orders.length) {
+                    box.innerHTML = '<p style="font-weight: bold; margin-top: 0;">Bạn chưa đặt mua sản phẩm.</p><a href="shop.html" class="btn-link">MUA SẮM NGAY</a>';
+                    return;
+                }
+                box.innerHTML = '<h3 style="margin-top:0;font-size:16px">Đơn hàng gần đây</h3>' + orders.slice(0, 5).map(o => `
+                    <div style="display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid #eee">
+                        <div><strong>#DH${String(o.id).padStart(5, '0')}</strong>
+                            <div style="font-size:13px;color:#888">${fmtDate(o.createdDate)} · ${o.items.length} sản phẩm</div></div>
+                        <div style="text-align:right">${statusBadge(o.status)}<div style="font-weight:600;margin-top:4px">${fmtVND(o.totalAmount)}</div></div>
+                    </div>`).join('') + '<a href="shop.html#orders" class="btn-link">XEM TẤT CẢ ĐƠN HÀNG</a>';
+            } catch (e) {
+                box.innerHTML = `<p style="color:#e74c3c">${escapeHtml(e.message)}</p>`;
+            }
+        }
+        loadRecentOrders();
+
         // 2. HÀM CHUYỂN ĐỔI MÀN HÌNH (SPA)
         function showScreen(screenId, breadcrumbText) {
             document.querySelectorAll('.screen').forEach(el => el.classList.remove('active'));
@@ -253,75 +258,66 @@
         }
 
         // 3. HÀM TẢI VÀ HIỂN THỊ DANH SÁCH ĐỊA CHỈ (CẬP NHẬT CẢ MÀN HÌNH CHÍNH)
+        let addressesCache = [];
+
         function loadAddresses() {
-            fetch('http://127.0.0.1:8000/user/addresses', {
+            fetch(API.USER + '/user/addresses', {
                 method: 'GET',
                 headers: { 'Authorization': `Bearer ${token}` }
             })
             .then(response => response.json())
             .then(data => {
+                addressesCache = Array.isArray(data) ? data : [];
                 const container = document.getElementById('address-list-container');
-                container.innerHTML = ''; 
+                container.innerHTML = '';
 
-                if (data.length === 0) {
+                if (addressesCache.length === 0) {
                     container.innerHTML = '<p style="grid-column: span 2; color: #666; font-style: italic;">Chưa có địa chỉ nào được lưu.</p>';
                     return;
                 }
 
                 let hasDefault = false;
 
-                data.forEach(addr => {
+                addressesCache.forEach(addr => {
                     const isDefault = addr.is_default;
+                    const fullAddress = [addr.address_line1, addr.address_line2].filter(Boolean).join(', ');
                     if (isDefault) {
                         hasDefault = true;
-                        // Cập nhật Thông tin tài khoản ở màn hình 1
-                        document.getElementById('display-name').textContent = `${addr.last_name} ${addr.first_name}`; // Chỉnh lại thứ tự Họ Tên
+                        document.getElementById('display-name').textContent = `${addr.last_name} ${addr.first_name}`;
                         document.getElementById('display-phone').textContent = addr.phone;
-                        
-                        let fullAddress = addr.address_line1;
-                        if (addr.address_line2) fullAddress += `, ${addr.address_line2}`;
-                        fullAddress += `, ${addr.country}`;
-                        document.getElementById('display-address').textContent = fullAddress;
+                        document.getElementById('display-address').textContent = fullAddress || "Chưa cập nhật";
                     }
 
                     const defaultText = isDefault ? '<span class="default-badge">✓ (Địa chỉ mặc định)</span>' : '';
-                    const company = addr.company || '';
-                    let fullAddrHTML = addr.address_line1;
-                    if (addr.address_line2) fullAddrHTML += `, ${addr.address_line2}`;
-                    fullAddrHTML += `, ${addr.country}`;
 
-                    // Xây dựng thẻ (Card)
                     container.innerHTML += `
                         <div class="address-card">
                             <div class="address-actions">
-                                <span onclick="editAddress(${addr.id}, '${addr.last_name}', '${addr.first_name}', '${company}', '${addr.address_line1}', '${addr.address_line2 || ''}', '${addr.country}', '${addr.phone}', ${addr.is_default})">CHỈNH SỬA</span>
+                                <span onclick="editAddress(${addr.id})">CHỈNH SỬA</span>
                                 ${!isDefault ? `<span onclick="deleteAddress(${addr.id})" style="font-size: 16px; font-weight: normal;">✕</span>` : ''}
                             </div>
-                            
+
                             <div class="card-row">
                                 <div class="card-label">Họ tên</div>
-                                <div class="card-value">: ${addr.last_name} ${addr.first_name} ${defaultText}</div>
-                            </div>
-                            <div class="card-row">
-                                <div class="card-label">Điện thoại</div>
-                                <div class="card-value">: ${addr.phone}</div>
-                            </div>
-                            <div class="card-row">
-                                <div class="card-label">Công ty</div>
-                                <div class="card-value">: ${company}</div>
+                                <div class="card-value">: ${escapeHtml(addr.last_name)} ${escapeHtml(addr.first_name)} ${defaultText}</div>
                             </div>
                             <div class="card-row">
                                 <div class="card-label">Địa chỉ</div>
-                                <div class="card-value">: ${fullAddrHTML}</div>
+                                <div class="card-value">: ${escapeHtml(fullAddress)}</div>
+                            </div>
+                            <div class="card-row">
+                                <div class="card-label">Điện thoại</div>
+                                <div class="card-value">: ${escapeHtml(addr.phone)}</div>
+                            </div>
+                            <div class="card-row">
+                                <div class="card-label">Ghi chú</div>
+                                <div class="card-value">: ${escapeHtml(addr.note || 'Không có')}</div>
                             </div>
                         </div>
                     `;
                 });
 
-                // Nếu user đã xóa hết địa chỉ mặc định, reset thông tin tài khoản
                 if (!hasDefault) {
-                    document.getElementById('display-name').textContent = "Chưa cập nhật";
-                    document.getElementById('display-phone').textContent = "Chưa cập nhật";
                     document.getElementById('display-address').textContent = "Chưa cập nhật";
                 }
             });
@@ -330,48 +326,48 @@
         // 4. QUẢN LÝ FORM THÊM/SỬA
         function openAddAddressForm() {
             document.querySelector('#add-address-screen h2').textContent = "Thêm mới địa chỉ";
+            document.getElementById('addr-submit-btn').textContent = "Thêm mới";
             document.getElementById('addr-id').value = "";
-            document.querySelectorAll('.address-form input, .address-form select').forEach(input => {
-                if(input.type === 'checkbox') input.checked = false;
+            document.querySelectorAll('.address-form input').forEach(input => {
+                if (input.type === 'checkbox') input.checked = false;
                 else input.value = '';
             });
             showScreen('add-address-screen', 'Trang chủ / Tài khoản / Địa chỉ / Thêm mới');
         }
 
-        function editAddress(id, lastName, firstName, company, line1, line2, country, phone, isDefault) {
+        function editAddress(id) {
+            const addr = addressesCache.find(a => a.id === id);
+            if (!addr) return;
             document.querySelector('#add-address-screen h2').textContent = "Chỉnh sửa địa chỉ";
-            document.getElementById('addr-id').value = id;
-            document.getElementById('addr-last-name').value = lastName;
-            document.getElementById('addr-first-name').value = firstName;
-            document.getElementById('addr-company').value = company;
-            document.getElementById('addr-line1').value = line1;
-            document.getElementById('addr-line2').value = line2;
-            document.getElementById('addr-country').value = country;
-            document.getElementById('addr-phone').value = phone;
-            document.getElementById('addr-default').checked = isDefault;
+            document.getElementById('addr-submit-btn').textContent = "Lưu thay đổi";
+            document.getElementById('addr-id').value = addr.id;
+            document.getElementById('addr-last-name').value = addr.last_name || '';
+            document.getElementById('addr-first-name').value = addr.first_name || '';
+            document.getElementById('addr-line1').value = addr.address_line1 || '';
+            document.getElementById('addr-phone').value = addr.phone || '';
+            document.getElementById('addr-note').value = addr.note || '';
+            document.getElementById('addr-default').checked = !!addr.is_default;
             showScreen('add-address-screen', 'Trang chủ / Tài khoản / Địa chỉ / Chỉnh sửa');
         }
 
         function saveAddress() {
             const id = document.getElementById('addr-id').value;
             const payload = {
-                last_name: document.getElementById('addr-last-name').value,
-                first_name: document.getElementById('addr-first-name').value,
-                company: document.getElementById('addr-company').value,
-                address_line1: document.getElementById('addr-line1').value,
-                address_line2: document.getElementById('addr-line2').value,
-                country: document.getElementById('addr-country').value,
-                phone: document.getElementById('addr-phone').value,
+                last_name: document.getElementById('addr-last-name').value.trim(),
+                first_name: document.getElementById('addr-first-name').value.trim(),
+                address_line1: document.getElementById('addr-line1').value.trim(),
+                phone: document.getElementById('addr-phone').value.trim(),
+                note: document.getElementById('addr-note').value.trim(),
                 is_default: document.getElementById('addr-default').checked
             };
 
-            if (!payload.first_name || !payload.last_name || !payload.address_line1 || !payload.phone) {
-                alert("Vui lòng điền các thông tin bắt buộc!");
+            if (!payload.last_name || !payload.first_name || !payload.address_line1 || !payload.phone) {
+                alert("Vui lòng điền đầy đủ Họ, Tên, Địa chỉ và Số điện thoại!");
                 return;
             }
 
             const method = id ? 'PUT' : 'POST';
-            const url = id ? `http://127.0.0.1:8000/user/addresses/${id}` : 'http://127.0.0.1:8000/user/addresses';
+            const url = id ? `${API.USER}/user/addresses/${id}` : API.USER + '/user/addresses';
 
             fetch(url, {
                 method: method,
@@ -398,7 +394,7 @@
         function deleteAddress(id) {
             if (!confirm("Bạn có chắc chắn muốn xóa địa chỉ này?")) return;
 
-            fetch(`http://127.0.0.1:8000/user/addresses/${id}`, {
+            fetch(`${API.USER}/user/addresses/${id}`, {
                 method: 'DELETE',
                 headers: { 'Authorization': `Bearer ${token}` }
             })

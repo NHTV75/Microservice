@@ -1,2 +1,11 @@
 .venv/
+venv/
 .env
+__pycache__/
+*.pyc
+.pytest_cache/
+bin/
+obj/
+TestResults/
+*.db-shm
+*.db-wal
